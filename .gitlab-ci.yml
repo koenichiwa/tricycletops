@@ -13,9 +13,19 @@ meta-lint:
 # --- App Jobs (Requires Android SDK & JDK 17) ---
 .android_job:
   image: jangrewe/gitlab-ci-android:latest
+  variables:
+    GRADLE_USER_HOME: "$CI_PROJECT_DIR/.gradle"
   before_script:
     - cd tricycletops-app
     - chmod +x gradlew
+  cache:
+    key:
+      files:
+        - tricycletops-app/gradle/libs.versions.toml
+    paths:
+      - .gradle/caches
+      - .gradle/wrapper
+      - tricycletops-app/.gradle
 
 app-lint:
   extends: .android_job
@@ -41,10 +51,19 @@ app-build:
 # --- Firmware Jobs (Requires Rust no_std target) ---
 .rust_job:
   image: rustlang/rust:nightly
+  variables:
+    CARGO_HOME: "$CI_PROJECT_DIR/.cargo_home"
   before_script:
     - cd tricycletops-fw
     - rustup target add thumbv6m-none-eabi
     - rustup component add rustfmt clippy
+  cache:
+    key:
+      files:
+        - tricycletops-fw/Cargo.lock
+    paths:
+      - .cargo_home/registry
+      - tricycletops-fw/target
 
 fw-lint:
   extends: .rust_job
