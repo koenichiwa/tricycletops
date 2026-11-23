@@ -2,7 +2,7 @@
 
 ## 1. Pre-Commit Hooks & Quality Assurance
 
-- [ ] 1.1 Update `.pre-commit-config.yaml` to add `ktlintCheck` for Android Kotlin files and verify by running `pre-commit run --all-files`
+- [x] 1.1 Update `.pre-commit-config.yaml` to add `ktlintCheck` for Android Kotlin files and verify by running `pre-commit run --all-files`
 - [ ] 1.2 Update `.pre-commit-config.yaml` to explicitly specify `--target thumbv6m-none-eabi` in the `cargo-clippy` hook and verify by executing the hook
 - [ ] 1.3 Add `openspec validate` hook to `.pre-commit-config.yaml` scoped to `openspec/` and verify with `pre-commit run openspec-validate --all-files`
 - [ ] 1.4 Add standard pre-commit hooks (`check-merge-conflict`, `check-added-large-files`, `detect-private-key`) and verify all pre-commit hooks pass with `pre-commit run --all-files`

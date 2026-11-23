@@ -31,6 +31,14 @@ repos:
         types: [rust]
         pass_filenames: false
 
+      # Android App - Ktlint Formatting Checks
+      - id: ktlint-check
+        name: Ktlint Check
+        entry: bash -c "cd tricycletops-app && ./gradlew ktlintCheck"
+        language: system
+        files: ^tricycletops-app/.*\.kt$
+        pass_filenames: false
+
       # Android App - Gradle Lint Checks
       - id: gradle-lint
         name: Gradle Lint
