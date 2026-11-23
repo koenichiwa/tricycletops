@@ -29,7 +29,7 @@
 
 ## 5. End-to-End Verification
 
-- [ ] 5.1 Run `mise run check` to verify full local test and lint suite completion
-- [ ] 5.2 Run `pre-commit run --all-files` to verify all git hooks succeed
-- [ ] 5.3 Run `openspec validate` to confirm specification and change artifact validity
-- [ ] 5.4 Run `rg -i --hidden "gitlab" --glob '!.git/**' --glob '!openspec/**'` and `find . -iname "*gitlab*" -not -path "*/.git/*" -not -path "*/openspec/*"` to verify all GitLab references, templates, and CI files (`.gitlab/`, `.gitlab-ci.yml`, `.gitlab-ci-local/`) are completely removed
+- [x] 5.1 Run `mise run check` to verify full local test and lint suite completion
+- [x] 5.2 Run `pre-commit run --all-files` to verify all git hooks succeed
+- [x] 5.3 Run `openspec validate` to confirm specification and change artifact validity
+- [x] 5.4 Run `rg -i --hidden "gitlab" --glob '!.git/**' --glob '!openspec/**'` and `find . -iname "*gitlab*" -not -path "*/.git/*" -not -path "*/openspec/*"` to verify all GitLab references, templates, and CI files (`.gitlab/`, `.gitlab-ci.yml`, `.gitlab-ci-local/`) are completely removed
