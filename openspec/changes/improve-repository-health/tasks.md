@@ -22,7 +22,7 @@
 ## 4. CI/CD Pipeline (`.github/workflows/ci.yml`)
 
 - [x] 4.1 Create `.github/workflows/ci.yml` with triggers (`push`, `pull_request` on `main`) and `meta-lint` job executing `openspec validate`
-- [ ] 4.2 Add `android` job to `.github/workflows/ci.yml` with JDK 21, Gradle caching, `ktlintCheck`, unit tests, and debug APK artifact upload
+- [x] 4.2 Add `android` job to `.github/workflows/ci.yml` with JDK 21, Gradle caching, `ktlintCheck`, unit tests, and debug APK artifact upload
 - [ ] 4.3 Add `firmware` job to `.github/workflows/ci.yml` with Rust nightly, `thumbv6m-none-eabi`, `rust-cache`, lint/clippy, host unit tests, release build, and binary artifact upload
 - [ ] 4.4 Remove obsolete `.gitlab-ci.yml` and remove `.gitlab-ci-local/` from `.gitignore`
 - [ ] 4.5 Validate `.github/workflows/ci.yml` YAML syntax and structure
