@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'openspec/**'
+      - 'tricycletops-app/**'
+      - 'tricycletops-fw/**'
+      - '.github/workflows/ci.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'openspec/**'
+      - 'tricycletops-app/**'
+      - 'tricycletops-fw/**'
+      - '.github/workflows/ci.yml'
+
+jobs:
+  meta-lint:
+    name: Meta Lint (OpenSpec)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate OpenSpec
+        run: npx --yes @fission-ai/openspec validate --all
