@@ -1,0 +1,34 @@
+# Tasks
+
+## 1. Pre-Commit Hooks & Quality Assurance
+
+- [ ] 1.1 Update `.pre-commit-config.yaml` to add `ktlintCheck` for Android Kotlin files and verify by running `pre-commit run --all-files`
+- [ ] 1.2 Update `.pre-commit-config.yaml` to explicitly specify `--target thumbv6m-none-eabi` in the `cargo-clippy` hook and verify by executing the hook
+- [ ] 1.3 Add `openspec validate` hook to `.pre-commit-config.yaml` scoped to `openspec/` and verify with `pre-commit run openspec-validate --all-files`
+- [ ] 1.4 Add standard pre-commit hooks (`check-merge-conflict`, `check-added-large-files`, `detect-private-key`) and verify all pre-commit hooks pass with `pre-commit run --all-files`
+
+## 2. Task Orchestration & Environment Health (`mise.toml`)
+
+- [ ] 2.1 Expand `mise.toml` `doctor` task with target check (`thumbv6m-none-eabi`), flashing tool checks, and CLI verifications, and verify by running `mise run doctor`
+- [ ] 2.2 Add granular firmware tasks (`fw-fmt`, `fw-clippy`) and Android tasks (`android-ktlint`, `android-ktlint-format`) to `mise.toml` and verify by running them individually
+- [ ] 2.3 Add composite tasks (`test`, `lint`, `check`) to `mise.toml` and verify by executing `mise run lint` and `mise run test`
+
+## 3. Directory Organization & Workspace Hygiene
+
+- [ ] 3.1 Consolidate and expand root `.gitignore` to cover root `.idea/`, `.gradle/`, OS files, local mise configs (`.mise.local.toml`), and `.env*`, and verify with `git status`
+- [ ] 3.2 Create `.vscode/extensions.json` containing recommended extensions for Rust, probe-rs, TOML, YAML, and Kotlin, and verify valid JSON syntax
+- [ ] 3.3 Create GitLab collaboration templates (`.gitlab/merge_request_templates/default.md`, `.gitlab/issue_templates/bug_report.md`, `.gitlab/issue_templates/feature_request.md`) and verify file paths and content
+
+## 4. CI/CD Pipeline (`.gitlab-ci.yml`)
+
+- [ ] 4.1 Add `fw-lint` (`cargo fmt --check`, `cargo clippy`) and `fw-test` (`cargo test --target host-tuple`) jobs to `.gitlab-ci.yml`
+- [ ] 4.2 Add metadata validation job (`openspec validate`) to the `lint` stage in `.gitlab-ci.yml`
+- [ ] 4.3 Configure remote build and dependency caching for Gradle and Cargo in `.gitlab-ci.yml`
+- [ ] 4.4 Configure `fw-build` release binary export as a CI artifact and add change-based path triggers (`rules:changes`) in `.gitlab-ci.yml`
+- [ ] 4.5 Validate `.gitlab-ci.yml` YAML syntax and structure
+
+## 5. End-to-End Verification
+
+- [ ] 5.1 Run `mise run check` to verify full local test and lint suite completion
+- [ ] 5.2 Run `pre-commit run --all-files` to verify all git hooks succeed
+- [ ] 5.3 Run `openspec validate` to confirm specification and change artifact validity
