@@ -1,0 +1,9 @@
+{
+  "recommendations": [
+    "rust-lang.rust-analyzer",
+    "probe-rs.probe-rs-debugger",
+    "tamasfe.even-better-toml",
+    "redhat.vscode-yaml",
+    "mathiasfrohlich.kotlin"
+  ]
+}
