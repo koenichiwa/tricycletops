@@ -15,7 +15,7 @@
 
 ## 3. Directory Organization & Workspace Hygiene
 
-- [ ] 3.1 Consolidate and expand root `.gitignore` to cover root `.idea/`, `.gradle/`, OS files, local mise configs (`.mise.local.toml`), and `.env*`, and verify with `git status`
+- [x] 3.1 Consolidate and expand root `.gitignore` to cover root `.idea/`, `.gradle/`, OS files, local mise configs (`.mise.local.toml`), and `.env*`, and verify with `git status`
 - [ ] 3.2 Create `.vscode/extensions.json` containing recommended extensions for Rust, probe-rs, TOML, YAML, and Kotlin, and verify valid JSON syntax
 - [ ] 3.3 Create GitLab collaboration templates (`.gitlab/merge_request_templates/default.md`, `.gitlab/issue_templates/bug_report.md`, `.gitlab/issue_templates/feature_request.md`) and verify file paths and content
 

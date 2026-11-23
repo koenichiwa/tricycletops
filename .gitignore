@@ -1,2 +1,32 @@
+# Rust build artifacts
 /target
 /tricycletops-fw/target
+
+# Gradle build directories & caches
+.gradle/
+**/build/
+
+# Android Studio / IntelliJ IDEA
+.idea/
+*.iml
+local.properties
+.cxx/
+.externalNativeBuild/
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Mise local configuration
+.mise.local.toml
+*.local
+
+# Environment variables & secrets
+.env
+.env.*
+!.env.example
