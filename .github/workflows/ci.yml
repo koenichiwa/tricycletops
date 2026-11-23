@@ -70,3 +70,46 @@ jobs:
           name: tricycletops-app-debug
           path: tricycletops-app/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+
+  firmware:
+    name: Firmware (Lint, Test, Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tricycletops-fw
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust nightly toolchain
+        uses: dtolnay/rust-toolchain@nightly
+        with:
+          targets: thumbv6m-none-eabi
+          components: rustfmt, clippy
+
+      - name: Setup Rust cache
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tricycletops-fw
+
+      - name: Check code formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run clippy
+        run: cargo clippy --target thumbv6m-none-eabi -- -D warnings
+
+      - name: Run host unit tests
+        run: cargo test --target host-tuple
+
+      - name: Check firmware target compilation
+        run: cargo check --target thumbv6m-none-eabi
+
+      - name: Build release firmware
+        run: cargo build --release --target thumbv6m-none-eabi
+
+      - name: Upload Firmware Binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: tricycletops-fw-release
+          path: tricycletops-fw/target/thumbv6m-none-eabi/release/tricycletops-fw
+          if-no-files-found: error
