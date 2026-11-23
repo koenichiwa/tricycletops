@@ -25,7 +25,7 @@
 - [x] 4.2 Add metadata validation job (`openspec validate`) to the `lint` stage in `.gitlab-ci.yml`
 - [x] 4.3 Configure remote build and dependency caching for Gradle and Cargo in `.gitlab-ci.yml`
 - [x] 4.4 Configure `fw-build` release binary export as a CI artifact and add change-based path triggers (`rules:changes`) in `.gitlab-ci.yml`
-- [ ] 4.5 Validate `.gitlab-ci.yml` YAML syntax and structure
+- [x] 4.5 Validate `.gitlab-ci.yml` YAML syntax and structure
 
 ## 5. End-to-End Verification
 
