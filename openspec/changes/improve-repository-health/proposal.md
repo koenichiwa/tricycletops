@@ -6,13 +6,14 @@ The repository contains strong foundational code for both the RP2040 firmware an
 
 ## What Changes
 
-- **CI/CD Pipeline (`.gitlab-ci.yml`)**:
-  - Add firmware linting (`cargo fmt --check`, `cargo clippy`) and host unit testing (`cargo test --target host-tuple`) stages to CI.
-  - Add an OpenSpec validation (`openspec validate`) and pre-commit verification job in CI.
-  - Implement caching for Gradle dependencies (`~/.gradle/caches`, `tricycletops-app/.gradle`) and Cargo caches (`~/.cargo/registry`, `tricycletops-fw/target`).
-  - Align container environments and toolchains (Java 21, Android SDK 36, Rust nightly with `thumbv6m-none-eabi`).
-  - Configure `rules:changes` path triggers to prevent unnecessary cross-component rebuilds.
-  - Publish compiled firmware release binaries as CI build artifacts.
+- **CI/CD Pipeline (`.github/workflows/ci.yml`)**:
+  - Add firmware linting (`cargo fmt --check`, `cargo clippy`) and host unit testing (`cargo test --target host-tuple`) jobs in GitHub Actions.
+  - Add an OpenSpec validation (`openspec validate`) job in GitHub Actions.
+  - Implement dependency and build caching using standard GitHub actions (`dtolnay/rust-toolchain`, `Swatinem/rust-cache`, `actions/setup-java`, `gradle/actions/setup-gradle`).
+  - Align runner environments and toolchains (Ubuntu latest runner, Java 21, Android SDK, Rust nightly with `thumbv6m-none-eabi`).
+  - Configure path filtering triggers (`paths:`) for push and pull request events to prevent unnecessary cross-component rebuilds.
+  - Publish compiled firmware release binaries and debug APKs as workflow run artifacts (`actions/upload-artifact`).
+  - Remove obsolete `.gitlab-ci.yml` and `.gitlab-ci-local/` ignore entries.
 - **Developer Experience & Task Orchestration (`mise.toml`)**:
   - Expand the `doctor` task to verify target installation (`thumbv6m-none-eabi`), hardware flashing tools (`picotool`), and verification tools (`pre-commit`, `openspec`).
   - Add granular tasks for firmware (`fw-fmt`, `fw-clippy`) and Android code style (`android-ktlint`, `android-ktlint-format`).
@@ -25,9 +26,10 @@ The repository contains strong foundational code for both the RP2040 firmware an
 - **Directory Organization & Git Hygiene**:
   - Consolidate and expand root `.gitignore` to prevent leakage of root-level IDE directories (`.idea/`, `.gradle/`), local mise overrides (`.mise.local.toml`), environment variables (`.env*`), and OS metadata (`.DS_Store`, `Thumbs.db`).
   - Add `.vscode/extensions.json` to provide recommended extensions for Rust, Android, TOML, and YAML.
-- **GitLab Collaboration Templates**:
-  - Add default Merge Request template (`.gitlab/merge_request_templates/default.md`).
-  - Add Issue templates (`.gitlab/issue_templates/bug_report.md`, `.gitlab/issue_templates/feature_request.md`).
+- **GitHub Collaboration Templates**:
+  - Add default Pull Request template (`.github/pull_request_template.md`).
+  - Add Issue templates (`.github/ISSUE_TEMPLATE/bug_report.md`, `.github/ISSUE_TEMPLATE/feature_request.md`).
+  - Remove obsolete `.gitlab/` directory.
 - **Explicit Exclusions**:
   - Per instruction, license creation (E1), contributing guide (E2), and hardware documentation / BOM (F) are skipped.
 

@@ -17,18 +17,18 @@
 
 - [x] 3.1 Consolidate and expand root `.gitignore` to cover root `.idea/`, `.gradle/`, OS files, local mise configs (`.mise.local.toml`), and `.env*`, and verify with `git status`
 - [x] 3.2 Create `.vscode/extensions.json` containing recommended extensions for Rust, probe-rs, TOML, YAML, and Kotlin, and verify valid JSON syntax
-- [x] 3.3 Create GitLab collaboration templates (`.gitlab/merge_request_templates/default.md`, `.gitlab/issue_templates/bug_report.md`, `.gitlab/issue_templates/feature_request.md`) and verify file paths and content
+- [ ] 3.3 Create GitHub collaboration templates (`.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/bug_report.md`, `.github/ISSUE_TEMPLATE/feature_request.md`), remove obsolete `.gitlab/` directory, and verify paths
 
-## 4. CI/CD Pipeline (`.gitlab-ci.yml`)
+## 4. CI/CD Pipeline (`.github/workflows/ci.yml`)
 
-- [x] 4.1 Add `fw-lint` (`cargo fmt --check`, `cargo clippy`) and `fw-test` (`cargo test --target host-tuple`) jobs to `.gitlab-ci.yml`
-- [x] 4.2 Add metadata validation job (`openspec validate`) to the `lint` stage in `.gitlab-ci.yml`
-- [x] 4.3 Configure remote build and dependency caching for Gradle and Cargo in `.gitlab-ci.yml`
-- [x] 4.4 Configure `fw-build` release binary export as a CI artifact and add change-based path triggers (`rules:changes`) in `.gitlab-ci.yml`
-- [x] 4.5 Validate `.gitlab-ci.yml` YAML syntax and structure
+- [ ] 4.1 Create `.github/workflows/ci.yml` with triggers (`push`, `pull_request` on `main`) and `meta-lint` job executing `openspec validate`
+- [ ] 4.2 Add `android` job to `.github/workflows/ci.yml` with JDK 21, Gradle caching, `ktlintCheck`, unit tests, and debug APK artifact upload
+- [ ] 4.3 Add `firmware` job to `.github/workflows/ci.yml` with Rust nightly, `thumbv6m-none-eabi`, `rust-cache`, lint/clippy, host unit tests, release build, and binary artifact upload
+- [ ] 4.4 Remove obsolete `.gitlab-ci.yml` and remove `.gitlab-ci-local/` from `.gitignore`
+- [ ] 4.5 Validate `.github/workflows/ci.yml` YAML syntax and structure
 
 ## 5. End-to-End Verification
 
-- [x] 5.1 Run `mise run check` to verify full local test and lint suite completion
-- [x] 5.2 Run `pre-commit run --all-files` to verify all git hooks succeed
-- [x] 5.3 Run `openspec validate` to confirm specification and change artifact validity
+- [ ] 5.1 Run `mise run check` to verify full local test and lint suite completion
+- [ ] 5.2 Run `pre-commit run --all-files` to verify all git hooks succeed
+- [ ] 5.3 Run `openspec validate` to confirm specification and change artifact validity
