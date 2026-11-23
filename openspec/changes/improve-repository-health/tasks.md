@@ -10,7 +10,7 @@
 ## 2. Task Orchestration & Environment Health (`mise.toml`)
 
 - [x] 2.1 Expand `mise.toml` `doctor` task with target check (`thumbv6m-none-eabi`), flashing tool checks, and CLI verifications, and verify by running `mise run doctor`
-- [ ] 2.2 Add granular firmware tasks (`fw-fmt`, `fw-clippy`) and Android tasks (`android-ktlint`, `android-ktlint-format`) to `mise.toml` and verify by running them individually
+- [x] 2.2 Add granular firmware tasks (`fw-fmt`, `fw-clippy`) and Android tasks (`android-ktlint`, `android-ktlint-format`) to `mise.toml` and verify by running them individually
 - [ ] 2.3 Add composite tasks (`test`, `lint`, `check`) to `mise.toml` and verify by executing `mise run lint` and `mise run test`
 
 ## 3. Directory Organization & Workspace Hygiene
