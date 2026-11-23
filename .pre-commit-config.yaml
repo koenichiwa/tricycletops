@@ -46,3 +46,11 @@ repos:
         language: system
         files: ^tricycletops-app/
         pass_filenames: false
+
+      # OpenSpec - Specification and Change Validation
+      - id: openspec-validate
+        name: OpenSpec Validate
+        entry: openspec validate --all
+        language: system
+        files: ^openspec/
+        pass_filenames: false
