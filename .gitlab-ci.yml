@@ -26,6 +26,10 @@ meta-lint:
       - .gradle/caches
       - .gradle/wrapper
       - tricycletops-app/.gradle
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - changes:
+        - tricycletops-app/**/*
 
 app-lint:
   extends: .android_job
@@ -64,6 +68,10 @@ app-build:
     paths:
       - .cargo_home/registry
       - tricycletops-fw/target
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - changes:
+        - tricycletops-fw/**/*
 
 fw-lint:
   extends: .rust_job
@@ -84,3 +92,6 @@ fw-build:
   script:
     - cargo check --target thumbv6m-none-eabi
     - cargo build --release --target thumbv6m-none-eabi
+  artifacts:
+    paths:
+      - tricycletops-fw/target/thumbv6m-none-eabi/release/tricycletops-fw
