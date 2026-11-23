@@ -1,3 +1,11 @@
+---
+name: Feature request
+about: Suggest an idea or enhancement for Tricycletops
+title: ''
+labels: 'enhancement'
+assignees: ''
+---
+
 ## Feature Summary
 <!-- A clear and concise description of the proposed feature. -->
 

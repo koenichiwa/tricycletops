@@ -1,5 +1,5 @@
 ## Description
-<!-- Provide a brief description of the changes introduced by this MR. -->
+<!-- Provide a brief description of the changes introduced by this PR. -->
 
 ## Related Issues
 <!-- Link relevant issues, e.g., Closes #123 -->

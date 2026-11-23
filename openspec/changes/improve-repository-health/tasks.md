@@ -17,7 +17,7 @@
 
 - [x] 3.1 Consolidate and expand root `.gitignore` to cover root `.idea/`, `.gradle/`, OS files, local mise configs (`.mise.local.toml`), and `.env*`, and verify with `git status`
 - [x] 3.2 Create `.vscode/extensions.json` containing recommended extensions for Rust, probe-rs, TOML, YAML, and Kotlin, and verify valid JSON syntax
-- [ ] 3.3 Create GitHub collaboration templates (`.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/bug_report.md`, `.github/ISSUE_TEMPLATE/feature_request.md`), remove obsolete `.gitlab/` directory, and verify paths
+- [x] 3.3 Create GitHub collaboration templates (`.github/pull_request_template.md`, `.github/ISSUE_TEMPLATE/bug_report.md`, `.github/ISSUE_TEMPLATE/feature_request.md`), remove obsolete `.gitlab/` directory, and verify paths
 
 ## 4. CI/CD Pipeline (`.github/workflows/ci.yml`)
 
