@@ -23,6 +23,10 @@ java = "21"
 rust = "nightly"
 "cargo:defmt-print" = "latest"
 
+# Specification tooling
+node = "22"
+"npm:@fission-ai/openspec" = "latest"
+
 [tasks]
 # Android
 android-build = "cd tricycletops-app && ./gradlew assembleDebug"
