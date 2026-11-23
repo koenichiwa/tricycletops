@@ -22,7 +22,7 @@
 ## 4. CI/CD Pipeline (`.gitlab-ci.yml`)
 
 - [x] 4.1 Add `fw-lint` (`cargo fmt --check`, `cargo clippy`) and `fw-test` (`cargo test --target host-tuple`) jobs to `.gitlab-ci.yml`
-- [ ] 4.2 Add metadata validation job (`openspec validate`) to the `lint` stage in `.gitlab-ci.yml`
+- [x] 4.2 Add metadata validation job (`openspec validate`) to the `lint` stage in `.gitlab-ci.yml`
 - [ ] 4.3 Configure remote build and dependency caching for Gradle and Cargo in `.gitlab-ci.yml`
 - [ ] 4.4 Configure `fw-build` release binary export as a CI artifact and add change-based path triggers (`rules:changes`) in `.gitlab-ci.yml`
 - [ ] 4.5 Validate `.gitlab-ci.yml` YAML syntax and structure

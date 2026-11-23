@@ -3,6 +3,13 @@ stages:
   - test
   - build
 
+# --- Metadata & Spec Validation Jobs ---
+meta-lint:
+  image: node:22
+  stage: lint
+  script:
+    - npx --yes @fission-ai/openspec validate --all
+
 # --- App Jobs (Requires Android SDK & JDK 17) ---
 .android_job:
   image: jangrewe/gitlab-ci-android:latest
