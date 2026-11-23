@@ -26,9 +26,6 @@ Thumbs.db
 .mise.local.toml
 *.local
 
-# Local CI tooling
-.gitlab-ci-local/
-
 # Environment variables & secrets
 .env
 .env.*
