@@ -42,3 +42,8 @@ fw-test-host = "cd tricycletops-fw && cargo test --target host-tuple"
 
 # General
 doctor = "java -version && rustc --version && cargo --version && rustup target list --installed | grep thumbv6m-none-eabi && adb version && picotool version && pre-commit --version && openspec --version"
+
+# Composite
+test = "mise run fw-test-host && mise run android-test"
+lint = "mise run fw-clippy && (cd tricycletops-fw && cargo fmt --all -- --check) && mise run android-lint && mise run android-ktlint"
+check = "mise run lint && mise run test"
