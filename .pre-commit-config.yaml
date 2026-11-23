@@ -26,7 +26,7 @@ repos:
       # Rust Firmware - Clippy Lint Checks
       - id: cargo-clippy
         name: Cargo Clippy
-        entry: bash -c "cd tricycletops-fw && cargo clippy -- -D warnings"
+        entry: bash -c "cd tricycletops-fw && cargo clippy --target thumbv6m-none-eabi -- -D warnings"
         language: system
         types: [rust]
         pass_filenames: false
