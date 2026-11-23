@@ -7,8 +7,19 @@ stages:
 meta-lint:
   image: node:22
   stage: lint
+  variables:
+    npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  cache:
+    key: "openspec-meta-lint"
+    paths:
+      - .npm/
   script:
     - npx --yes @fission-ai/openspec validate --all
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+    - changes:
+        - openspec/**/*
+
 
 # --- App Jobs (Requires Android SDK & JDK 17) ---
 .android_job:
