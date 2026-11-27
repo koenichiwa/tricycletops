@@ -1,0 +1,24 @@
+[tools]
+rust = "nightly"
+"cargo:defmt-print" = { version = "latest", depends = ["rust"], lazy = true, lazy_bins = ["defmt-print"] }
+
+[tasks.flash]
+run = "cargo run"
+
+[tasks.build]
+run = "cargo build --target thumbv6m-none-eabi"
+
+[tasks.check]
+run = "cargo check --target thumbv6m-none-eabi"
+
+[tasks.clippy]
+run = "cargo clippy --target thumbv6m-none-eabi"
+
+[tasks.fmt]
+run = "cargo fmt"
+
+[tasks.fmt-check]
+run = "cargo fmt --all -- --check"
+
+[tasks.test-host]
+run = "cargo test --target host-tuple"

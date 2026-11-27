@@ -1,88 +1,42 @@
+monorepo_root = true
+
+[monorepo]
+config_roots = [
+  "tricycletops-app",
+  "tricycletops-fw",
+]
 
 [settings]
 experimental = true
 minimum_release_age_excludes = ["android:*"]
 
-[plugins]
-"vfox-backend:android" = "https://github.com/mnalmahmud/mise-android"
-
 [tools]
 # Pre-commit
 pre-commit = "latest"
 
-# Android
-java = "21"
-
-# Android SDK
-"android:sdk" = "36"
-"android:platform-tools" = "latest"
-"android:build-tools" = "36.0.0"
-"android:cmdline-tools" = "latest"
-
-# Rust / Embassy
-rust = "nightly"
-"cargo:defmt-print" = "latest"
-
 # Specification tooling
 node = { version = "22", lazy = true }
-"npm:@fission-ai/openspec" = { version = "latest", lazy = true, lazy_bins = ["openspec"] }
-
-# Android
-[tasks.android-build]
-dir = "{{ config_root }}/tricycletops-app"
-run = "./gradlew assembleDebug"
-
-[tasks.android-test]
-dir = "{{ config_root }}/tricycletops-app"
-run = "./gradlew test"
-
-[tasks.android-lint]
-dir = "{{ config_root }}/tricycletops-app"
-run = "./gradlew lint"
-
-[tasks.android-ktlint]
-dir = "{{ config_root }}/tricycletops-app"
-run = "./gradlew ktlintCheck"
-
-[tasks.android-ktlint-format]
-dir = "{{ config_root }}/tricycletops-app"
-run = "./gradlew ktlintFormat"
-
-[tasks.android-install]
-dir = "{{ config_root }}/tricycletops-app"
-run = "./gradlew installDebug"
-
-# Firmware
-[tasks.fw-flash]
-dir = "{{ config_root }}/tricycletops-fw"
-run = "cargo run"
-
-[tasks.fw-build]
-dir = "{{ config_root }}/tricycletops-fw"
-run = "cargo build --target thumbv6m-none-eabi"
-
-[tasks.fw-check]
-dir = "{{ config_root }}/tricycletops-fw"
-run = "cargo check --target thumbv6m-none-eabi"
-
-[tasks.fw-clippy]
-dir = "{{ config_root }}/tricycletops-fw"
-run = "cargo clippy --target thumbv6m-none-eabi"
-
-[tasks.fw-fmt]
-dir = "{{ config_root }}/tricycletops-fw"
-run = "cargo fmt --all -- --check"
-
-[tasks.fw-test-host]
-dir = "{{ config_root }}/tricycletops-fw"
-run = "cargo test --target host-tuple"
+"npm:@fission-ai/openspec" = { version = "latest", depends = ["node"], lazy = true, lazy_bins = ["openspec"] }
 
 # Composite
 [tasks.test]
-depends = ["fw-test-host", "android-test"]
+depends = ["//tricycletops-fw:test-host", "//tricycletops-app:test"]
 
 [tasks.lint]
-depends = ["fw-clippy", "fw-fmt", "android-lint", "android-ktlint"]
+depends = [
+  "//tricycletops-fw:clippy",
+  "//tricycletops-fw:fmt-check",
+  "//tricycletops-app:lint",
+  "//tricycletops-app:ktlint",
+]
 
 [tasks.check]
 depends = ["lint", "test"]
+
+# Root Convenience Forwarders for Firmware
+[tasks.fw-flash]
+depends = ["//tricycletops-fw:flash"]
+
+# Root Convenience Forwarders for Android
+[tasks.android-install]
+depends = ["//tricycletops-app:install"]
