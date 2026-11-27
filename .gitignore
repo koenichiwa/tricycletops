@@ -25,6 +25,10 @@ Thumbs.db
 # Mise local configuration
 .mise.local.toml
 *.local
+.actrc
+
+# AI agent settings
+.gemini/settings.json
 
 # Environment variables & secrets
 .env
