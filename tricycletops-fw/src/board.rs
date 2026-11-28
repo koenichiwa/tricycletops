@@ -42,15 +42,17 @@ impl Board {
         let led_pin = Output::new(p.PIN_15, Level::High);
 
         // Motor drivers:
-        // Left: Speed on PIN_1 (PWM 0B), Direction on PIN_0
-        // Right: Speed on PIN_3 (PWM 1B), Direction on PIN_2
+        // Left: Speed on PIN_0 (PWM 0A), Direction on PIN_2
+        // Right: Speed on PIN_1 (PWM 0B), Direction on PIN_3
         let pwm_config = PwmConfig::default();
-        let left_speed = Pwm::new_output_b(p.PWM_SLICE0, p.PIN_1, pwm_config.clone());
-        let left_dir = Output::new(p.PIN_0, Level::Low);
+        let pwm = Pwm::new_output_ab(p.PWM_SLICE0, p.PIN_0, p.PIN_1, pwm_config);
+        let (Some(left_speed), Some(right_speed)) = pwm.split() else {
+            unreachable!("Both pins A and B were provided to new_output_ab");
+        };
+        let left_dir = Output::new(p.PIN_2, Level::Low);
         let left_motor = MotorControl::new(left_speed, left_dir);
 
-        let right_speed = Pwm::new_output_b(p.PWM_SLICE1, p.PIN_3, pwm_config);
-        let right_dir = Output::new(p.PIN_2, Level::Low);
+        let right_dir = Output::new(p.PIN_3, Level::Low);
         let right_motor = MotorControl::new(right_speed, right_dir);
 
         // CYW43 Wi-Fi / Bluetooth pins and SPI bus
