@@ -47,19 +47,19 @@ The characteristic `fff2` exposes the minimum (deadband) and maximum PWM duty cy
 
 ### 🔌 Firmware (`tricycletops-fw`)
 
-Firmware commands can be run from the repository root via `mise`:
+Firmware commands can be run from the repository root using `mise` monorepo target notation:
 
 * **Host Unit Tests**:
   ```bash
-  mise run fw-test-host
+  mise run //tricycletops-fw:test-host
   ```
 * **Syntax & Type Check**:
   ```bash
-  mise run fw-check
+  mise run //tricycletops-fw:check
   ```
-* **Build (Release Profile)**:
+* **Build (Target Compilation)**:
   ```bash
-  mise run fw-build
+  mise run //tricycletops-fw:build
   ```
   *Note: Compiling downloads the CYW43 Wi-Fi/Bluetooth binaries via `build.rs` into `target/cyw43-firmware/`.*
 * **Flash & Run (via USB / picotool)**:
@@ -80,31 +80,46 @@ Android app commands can be run from the repository root via `mise`:
 
 * **Compile & Build Debug APK**:
   ```bash
-  mise run android-build
+  mise run //tricycletops-app:build
   ```
 * **Run Local Unit Tests**:
   ```bash
-  mise run android-test
+  mise run //tricycletops-app:test
   ```
-* **Install and Deploy**:
-  Open the project in **Android Studio**, connect a physical Android device (with USB debugging enabled) or emulator, and click the **Run 'app'** button (`Shift + F10`).
+* **Lint & Code Style Checks**:
+  ```bash
+  mise run //tricycletops-app:lint
+  mise run //tricycletops-app:ktlint
+  ```
+* **Auto-format Kotlin Code (ktlint)**:
+  ```bash
+  mise run //tricycletops-app:ktlint-format
+  ```
+* **Deploy to Connected Device / Emulator**:
+  ```bash
+  mise run android-install
+  ```
+  *(or `mise run //tricycletops-app:install`). Requires an active adb device or emulator.*
 
 ### 🧹 Workspace Validation & Linters
 
-Run these checks before finalizing changes to ensure CI and pre-commit hooks pass:
+Execute these composite checks from the repository root before finalizing any changes to ensure all tests and linters pass:
 
-* **Format Firmware**:
+* **Run Full Validation Suite (Lint + Tests)**:
   ```bash
-  cd tricycletops-fw && cargo fmt
+  mise run check
   ```
-* **Clippy / Linter (Firmware)**:
+* **Run All Tests (Firmware Host & Android Unit Tests)**:
   ```bash
-  cd tricycletops-fw && cargo clippy --target thumbv6m-none-eabi
+  mise run test
   ```
-* **Lint Android App**:
+* **Run All Linters (Clippy, Fmt Check, Android Lint, Ktlint Check)**:
   ```bash
-  mise run android-lint
+  mise run lint
   ```
+* **Format Code Automatically**:
+  - **Firmware**: `mise run //tricycletops-fw:fmt`
+  - **Android App**: `mise run //tricycletops-app:ktlint-format`
 * **Run Pre-Commit Hooks**:
   ```bash
   pre-commit run --all-files
@@ -119,7 +134,8 @@ Run these checks before finalizing changes to ensure CI and pre-commit hooks pas
 1. **Embedded Constraints (`no_std`)**:
    - The target environment is strictly `#![no_std]` and `#![no_main]`. Dynamic memory allocation (`alloc`) is **disabled**; all resources must be statically allocated. Use `StaticCell` for dynamic structures that require `'static` lifetimes.
 2. **Dual Library/Binary Architecture & Host Testing**:
-   - `src/lib.rs` exports decoupled modules (`protocol`, `car_control`, `motor_control`, `indicator`) with target-gated Cortex-M dependencies, enabling fast host-based unit tests (`mise run fw-test-host`) without requiring target hardware.
+   - `host-tuple` is a `rustc` keyword that resolves to the target that the host runs.
+   - `src/lib.rs` exports decoupled modules (`protocol`, `car_control`, `motor_control`, `indicator`) with target-gated Cortex-M dependencies, enabling fast host-based unit tests (`mise run //tricycletops-fw:test-host`) without requiring target hardware.
    - `src/board.rs` encapsulates RP2040 GPIO pins, PWM slices, DMA channels, and CYW43 wireless initialization into a dedicated Board Support Package (BSP).
 3. **Autonomous Command Watchdog & Disconnection Failsafe**:
    - `CarControl::run` enforces an autonomous 500ms watchdog timeout (`embassy_time::with_timeout`). If no drive command is received within 500ms, or when a GATT disconnection occurs, motors are immediately halted to prevent runaway vehicle behavior.

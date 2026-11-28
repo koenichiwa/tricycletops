@@ -11,6 +11,10 @@ repos:
       - id: check-toml
       - id: end-of-file-fixer
       - id: trailing-whitespace
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: ['--maxkb=1024']
+      - id: detect-private-key
 
   # Local repository-specific validation checks
   - repo: local
@@ -18,7 +22,7 @@ repos:
       # Rust Firmware - Code Formatting Check
       - id: cargo-fmt
         name: Cargo Fmt
-        entry: bash -c "cd tricycletops-fw && cargo fmt --all -- --check"
+        entry: mise run //tricycletops-fw:fmt-check
         language: system
         types: [rust]
         pass_filenames: false
@@ -26,15 +30,31 @@ repos:
       # Rust Firmware - Clippy Lint Checks
       - id: cargo-clippy
         name: Cargo Clippy
-        entry: bash -c "cd tricycletops-fw && cargo clippy -- -D warnings"
+        entry: mise run //tricycletops-fw:clippy -- -- -D warnings
         language: system
         types: [rust]
+        pass_filenames: false
+
+      # Android App - Ktlint Formatting Checks
+      - id: ktlint-check
+        name: Ktlint Check
+        entry: mise run //tricycletops-app:ktlint
+        language: system
+        files: ^tricycletops-app/.*\.kt$
         pass_filenames: false
 
       # Android App - Gradle Lint Checks
       - id: gradle-lint
         name: Gradle Lint
-        entry: bash -c "cd tricycletops-app && ./gradlew lint"
+        entry: mise run //tricycletops-app:lint
         language: system
         files: ^tricycletops-app/
+        pass_filenames: false
+
+      # OpenSpec - Specification and Change Validation
+      - id: openspec-validate
+        name: OpenSpec Validate
+        entry: openspec validate --all
+        language: system
+        files: ^openspec/
         pass_filenames: false

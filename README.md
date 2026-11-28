@@ -34,6 +34,8 @@ mkdir -p "$(dirname "$zshrc")"
 grep -qxF "$activation" "$zshrc" 2>/dev/null || printf '%s\n' "$activation" >> "$zshrc"
 ```
 
+### 2. Firmware Flashing Tools (RP2040)
+
 To compile and flash Rust firmware to the RP2040 micro-controller, install the following:
 
 *   **Picotool**: Required to flash the RP2040 board over a USB cable without a debugger. Follow the [Raspberry Pi Picotool Installation Guide](https://github.com/raspberrypi/picotool) to compile or install it on your OS.
@@ -49,34 +51,38 @@ To compile and flash Rust firmware to the RP2040 micro-controller, install the f
 
 ### 🛠️ Setting up and Running the Firmware
 
+Run these commands from the repository root:
+
 1.  **Verify compilation**:
     Run a fast syntax and type check on the project:
     ```bash
+    mise run //tricycletops-fw:check
+    # OR (inside tricycletops-fw/)
     cargo check --target thumbv6m-none-eabi
-    # OR
-    mise run fw-check
     ```
 2.  **Run host unit tests**:
     Execute fast unit tests on your host machine without physical hardware:
     ```bash
+    mise run //tricycletops-fw:test-host
+    # OR (inside tricycletops-fw/)
     cargo test --target host-tuple
-    # OR
-    mise run fw-test-host
     ```
 3.  **Build the binary**:
     Compile the release-optimized binary:
     ```bash
+    mise run //tricycletops-fw:build
+    # OR (inside tricycletops-fw/)
     cargo build --release --target thumbv6m-none-eabi
-    # OR
-    mise run fw-build
     ```
     *Note: The compilation automatically downloads the necessary Cyw43 Wi-Fi/Bluetooth firmware binaries into `target/cyw43-firmware/` via `build.rs`.*
 4.  **Flash the RP2040 / Pi Pico W**:
     *   **Using Picotool (Recommended)**: Put your Pico W into BOOTSEL mode by holding the `BOOTSEL` button while plugging in the USB cable. Then run:
         ```bash
-        cargo run
-        # OR
         mise run fw-flash
+        # OR
+        mise run //tricycletops-fw:flash
+        # OR (inside tricycletops-fw/)
+        cargo run
         ```
         You need picotool installed for this. See https://github.com/raspberrypi/picotool
         This invokes `picotool load -u -v -x -t elf` as defined in `.cargo/config.toml` to load and automatically start the program.
@@ -86,24 +92,47 @@ To compile and flash Rust firmware to the RP2040 micro-controller, install the f
 
 ### 📱 Setting up and Running the Android App
 
+Run these commands from the repository root:
+
 1.  **Compile and build the Debug APK**:
     Use the Gradle wrapper to build the package:
     ```bash
+    mise run //tricycletops-app:build
+    # OR (inside tricycletops-app/)
     ./gradlew assembleDebug
-    # OR
-    mise run android-build
     ```
 2.  **Run tests**:
     Validate build sanity by executing the unit tests:
     ```bash
+    mise run //tricycletops-app:test
+    # OR (inside tricycletops-app/)
     ./gradlew test
-    # OR
-    mise run android-test
     ```
-4.  **Install on a Device/Emulator**:
-    - Open the `tricycletops-app` folder inside **Android Studio**.
-    - Connect your Android phone via USB with **Developer Options & USB Debugging** enabled, or start an Android Virtual Device (AVD) emulator.
-    - Click the green **Run 'app'** button (or press `Shift + F10`) in Android Studio to build, deploy, and launch the application.
+3.  **Install on a Device/Emulator**:
+    - **Via CLI**: Run `mise run android-install` (or `mise run //tricycletops-app:install`) to deploy the app via USB.
+    - **Via Android Studio**:
+      - Open the `tricycletops-app` folder inside **Android Studio**.
+      - Connect your Android phone via USB with **Developer Options & USB Debugging** enabled, or start an Android Virtual Device (AVD) emulator.
+      - Click the green **Run 'app'** button (or press `Shift + F10`) in Android Studio to build, deploy, and launch the application.
+
+---
+
+### 🧪 Workspace Validation & Testing
+
+Run composite tasks from the repository root to validate the full monorepo:
+
+*   **Run All Tests (Firmware Host & Android Unit Tests)**:
+    ```bash
+    mise run test
+    ```
+*   **Run All Linters & Formatters**:
+    ```bash
+    mise run lint
+    ```
+*   **Run Full Verification Suite (Lint + Tests)**:
+    ```bash
+    mise run check
+    ```
 
 ---
 

@@ -1,0 +1,27 @@
+[plugins]
+"vfox-backend:android" = "https://github.com/mnalmahmud/mise-android"
+
+[tools]
+java = "21"
+"android:sdk" = "36"
+"android:platform-tools" = "latest"
+"android:build-tools" = "36.0.0"
+"android:cmdline-tools" = "latest"
+
+[tasks.build]
+run = "./gradlew assembleDebug"
+
+[tasks.test]
+run = "./gradlew test"
+
+[tasks.lint]
+run = "./gradlew lint"
+
+[tasks.ktlint]
+run = "./gradlew ktlintCheck"
+
+[tasks.ktlint-format]
+run = "./gradlew ktlintFormat"
+
+[tasks.install]
+run = "./gradlew installDebug"
