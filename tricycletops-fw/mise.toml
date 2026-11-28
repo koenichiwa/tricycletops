@@ -3,7 +3,7 @@ rust = "nightly"
 "cargo:defmt-print" = { version = "latest", depends = ["rust"], lazy = true, lazy_bins = ["defmt-print"] }
 
 [tasks.flash]
-run = "cargo run"
+run = "cargo run --release"
 
 [tasks.build]
 run = "cargo build --target thumbv6m-none-eabi"
