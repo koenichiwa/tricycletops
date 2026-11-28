@@ -1,9 +1,11 @@
 {
   "recommendations": [
     "rust-lang.rust-analyzer",
-    "probe-rs.probe-rs-debugger",
+    "dustypomerleau.rust-syntax",
+    "fill-labs.dependi",
     "tamasfe.even-better-toml",
     "redhat.vscode-yaml",
-    "mathiasfrohlich.kotlin"
+    "davidanson.vscode-markdownlint",
+    "github.vscode-github-actions",
   ]
 }
