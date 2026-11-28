@@ -145,7 +145,7 @@ Execute these composite checks from the repository root before finalizing any ch
    - Always prefer asynchronous execution over busy-waiting loops.
    - Use `embassy_time::Timer` for delays (`Timer::after_secs(1).await` or `Timer::after_millis(x).await`).
 6. **Hardware & PWM Drivers**:
-   - Motor driving is implemented via RP2040 hardware PWM slices (`PWM_SLICE0` for PIN_0/PIN_1 and `PWM_SLICE1` for PIN_2/PIN_3).
+   - Motor speed actuation is consolidated onto a single shared RP2040 hardware PWM slice (`PWM_SLICE0`): Left Motor Speed is driven by Channel A (GP0) and Right Motor Speed by Channel B (GP1). Motor directions are controlled via dedicated GPIO outputs: GP2 (Left Direction) and GP3 (Right Direction).
    - Low-level actuation uses raw `u16` duty cycles and an explicit `Direction` enum (`Forward`, `Reverse`) in `MotorControl`, mapping forward motion to direction pin LOW and reverse to HIGH with inverted duty (`max_duty - duty`).
    - `CarControl` decomposes incoming signed `i32` commands from characteristic `fff1` into `(duty: u16, direction: Direction)` tuples via `split_speed()`.
    - Ensure fully-off state is explicitly set via `set_duty_cycle_fully_off()` (or `stop()`) to prevent motor creep.

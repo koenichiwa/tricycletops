@@ -7,9 +7,9 @@
 
 ## 2. Hardware Test Card & Physical Verification
 
-- [ ] 2.1 Provide the hardware Test Card with physical jumper rewiring instructions (GP0=Left PWM, GP1=Right PWM, GP2=Left Dir, GP3=Right Dir), flash commands, and drive verification steps (forward, reverse, steering, watchdog halt) for the user to physically execute and confirm on the robot car.
+- [x] 2.1 Provide the hardware Test Card with physical jumper rewiring instructions (GP0=Left PWM, GP1=Right PWM, GP2=Left Dir, GP3=Right Dir), flash commands, and drive verification steps (forward, reverse, steering, watchdog halt) for the user to physically execute and confirm on the robot car.
 
 ## 3. Documentation & Workspace Validation
 
-- [ ] 3.1 Update `GEMINI.md` and repository wiring documentation to reflect the new pin mappings (GP0=Left Speed, GP1=Right Speed, GP2=Left Dir, GP3=Right Dir) and unified `PWM_SLICE0` architecture.
-- [ ] 3.2 Run workspace linters (`cargo fmt`, `cargo clippy --target thumbv6m-none-eabi`, and `pre-commit run --all-files`) and verify all checks pass cleanly.
+- [x] 3.1 Update `GEMINI.md` and repository wiring documentation to reflect the new pin mappings (GP0=Left Speed, GP1=Right Speed, GP2=Left Dir, GP3=Right Dir) and unified `PWM_SLICE0` architecture.
+- [x] 3.2 Run workspace linters (`cargo fmt`, `cargo clippy --target thumbv6m-none-eabi`, and `pre-commit run --all-files`) and verify all checks pass cleanly.
