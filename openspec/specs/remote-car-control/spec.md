@@ -103,7 +103,7 @@ The Tricycletops BLE GATT peripheral SHALL expose characteristic `0000fff2-0000-
 - **THEN** the peripheral SHALL respond with an 8-byte buffer encoding `left_min`, `left_max`, `right_min`, and `right_max` in 16-bit little-endian unsigned integers
 
 ### Requirement: Wheel Drive Hardware Actuation
-The firmware SHALL actuate each wheel motor using a raw unsigned duty cycle and an explicit direction flag, setting the direction GPIO pin LOW for forward motion and HIGH for reverse motion, and configuring PWM duty cycle to `max_duty - commanded_duty` when direction is HIGH to compensate for inverted PWM drive. The speed PWM signals for both left and right wheels SHALL be driven from channels A and B of a single shared RP2040 PWM hardware slice, ensuring synchronized base frequency while maintaining independent channel duty cycles.
+The firmware SHALL actuate each wheel motor using a raw unsigned duty cycle and an explicit direction flag, setting the direction GPIO pin LOW for forward motion and HIGH for reverse motion with inverted PWM drive. The speed PWM signals for both wheels SHALL be driven from channels A and B of a single shared RP2040 PWM slice, ensuring synchronized frequency while maintaining independent channel duty cycles.
 
 #### Scenario: Forward wheel actuation
 - **WHEN** a wheel is commanded with a non-zero duty cycle and Forward direction
