@@ -16,7 +16,7 @@
 
 - [x] 3.1 Create `src/services/usb_logger/` decomposed into `buffer.rs` (pure double-buffering logic + 8 unit tests), `defmt_sink.rs` (unsafe defmt logger, critical sections, waker), and `mod.rs` (Embassy CDC-ACM tasks); verify buffer tests pass on host via `mise run //tricycletops-fw:test-host`.
 - [x] 3.2 Move status LED blink service from `src/indicator.rs` to `src/services/indicator.rs`.
-- [ ] 3.3 Move BLE peripheral task from `src/ble_peripheral.rs` to `src/services/ble.rs`, updating imports to `domain::protocol`.
+- [x] 3.3 Move BLE peripheral task from `src/ble_peripheral.rs` to `src/services/ble.rs`, updating imports to `domain::protocol`.
 - [ ] 3.4 Create `src/services/car.rs` containing `car_control_task` with the 500ms `with_timeout` watchdog loop and defmt logging; create `src/services/mod.rs` re-exporting the services.
 
 ## 4. Root Wiring, Cleanup & Validation
