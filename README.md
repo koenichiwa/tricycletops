@@ -183,8 +183,7 @@ The firmware outputs real-time `defmt` diagnostic logs over USB CDC-ACM serial (
 *   **Onboard Status LED**:
     The onboard LED on the Raspberry Pi Pico W indicates peripheral operational state:
     - **Advertising**: 1Hz blinking (500ms ON / 500ms OFF).
-    - **Connected**: Solid ON when actively connected and controlled.
-    - **Failsafe**: 5Hz rapid blinking (100ms ON / 100ms OFF) if the 500ms command watchdog times out or a motor actuator error occurs.
+    - **Connected**: Solid ON when actively connected to a central.
 
 ---
 

@@ -1,7 +1,3 @@
-#![cfg(all(target_arch = "arm", target_os = "none"))]
-
-//! Board Support Package (BSP) for RP2040 and Tricycletops.
-
 use cyw43::Cyw43439;
 use cyw43_pio::PioSpi;
 use embassy_rp::gpio::{Level, Output};
@@ -13,7 +9,8 @@ use embassy_rp::{
     bind_interrupts, dma::Channel as DmaChannel, dma::InterruptHandler as DmaInterruptHandler,
 };
 
-use crate::motor_control::MotorControl;
+use crate::bsp::motor_driver::MotorControl;
+use crate::bsp::pins::BoardPeripherals;
 
 bind_interrupts!(struct Irqs {
     PIO0_IRQ_0 => PioInterruptHandler<PIO0>;
@@ -37,41 +34,42 @@ pub struct Board {
 impl Board {
     pub fn init() -> Self {
         let p = embassy_rp::init(embassy_rp::config::Config::default());
+        let bp = BoardPeripherals::from_rp2040(p);
 
-        // Status LED on PIN_15
-        let led_pin = Output::new(p.PIN_15, Level::High);
+        let led_pin = Output::new(bp.status.led, Level::High);
 
-        // Motor drivers:
-        // Left: Speed on PIN_0 (PWM 0A), Direction on PIN_2
-        // Right: Speed on PIN_1 (PWM 0B), Direction on PIN_3
         let pwm_config = PwmConfig::default();
-        let pwm = Pwm::new_output_ab(p.PWM_SLICE0, p.PIN_0, p.PIN_1, pwm_config);
+        let pwm = Pwm::new_output_ab(
+            bp.motor.pwm_slice,
+            bp.motor.left_speed,
+            bp.motor.right_speed,
+            pwm_config,
+        );
         let (Some(left_speed), Some(right_speed)) = pwm.split() else {
             unreachable!("Both pins A and B were provided to new_output_ab");
         };
-        let left_dir = Output::new(p.PIN_2, Level::Low);
+        let left_dir = Output::new(bp.motor.left_direction, Level::Low);
         let left_motor = MotorControl::new(left_speed, left_dir);
 
-        let right_dir = Output::new(p.PIN_3, Level::Low);
+        let right_dir = Output::new(bp.motor.right_direction, Level::Low);
         let right_motor = MotorControl::new(right_speed, right_dir);
 
-        // CYW43 Wi-Fi / Bluetooth pins and SPI bus
-        let cyw43_pwr = Output::new(p.PIN_23, Level::Low);
-        let cs = Output::new(p.PIN_25, Level::High);
-        let mut pio = Pio::new(p.PIO0, Irqs);
+        let cyw43_pwr = Output::new(bp.wireless.pwr, Level::Low);
+        let cs = Output::new(bp.wireless.cs, Level::High);
+        let mut pio = Pio::new(bp.wireless.pio, Irqs);
         let cyw43_spi = PioSpi::new(
             &mut pio.common,
             pio.sm0,
             cyw43_pio::DEFAULT_CLOCK_DIVIDER,
             pio.irq0,
             cs,
-            p.PIN_24,
-            p.PIN_29,
-            DmaChannel::new(p.DMA_CH0, Irqs),
-            DmaChannel::new(p.DMA_CH1, Irqs),
+            bp.wireless.data,
+            bp.wireless.clk,
+            DmaChannel::new(bp.wireless.dma_ch0, Irqs),
+            DmaChannel::new(bp.wireless.dma_ch1, Irqs),
         );
 
-        let usb_driver = UsbDriver::new(p.USB, Irqs);
+        let usb_driver = UsbDriver::new(bp.usb, Irqs);
 
         Self {
             left_motor,

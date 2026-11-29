@@ -10,10 +10,9 @@ use embassy_time::Timer;
 use static_cell::StaticCell;
 use trouble_host::prelude::*;
 
-use crate::board::{Cyw43Runner, Cyw43Spi};
-use crate::car_control::CarCommand;
-use crate::indicator::IndicatorState;
-use crate::protocol::{DutyLimits, decode_drive_command, encode_drive_command, encode_duty_limits};
+use crate::bsp::{Cyw43Runner, Cyw43Spi};
+use crate::domain::protocol::{DriveCommand, DutyLimits, decode_drive_command, encode_duty_limits};
+use crate::services::indicator::IndicatorState;
 
 static CYW43_STATE: StaticCell<cyw43::State> = StaticCell::new();
 
@@ -26,10 +25,10 @@ pub async fn cyw43_task(runner: Cyw43Runner) -> ! {
 
 /// Initialize the CYW43 Wi-Fi/Bluetooth coprocessor and spawn its background runner.
 pub async fn init(spawner: Spawner, pwr: Output<'static>, spi: Cyw43Spi) -> BleController {
-    let fw = aligned_bytes!("../target/cyw43-firmware/43439A0.bin");
-    let clm = aligned_bytes!("../target/cyw43-firmware/43439A0_clm.bin");
-    let btfw = aligned_bytes!("../target/cyw43-firmware/43439A0_btfw.bin");
-    let nvram = aligned_bytes!("../target/cyw43-firmware/nvram_rp2040.bin");
+    let fw = aligned_bytes!("../../target/cyw43-firmware/43439A0.bin");
+    let clm = aligned_bytes!("../../target/cyw43-firmware/43439A0_clm.bin");
+    let btfw = aligned_bytes!("../../target/cyw43-firmware/43439A0_btfw.bin");
+    let nvram = aligned_bytes!("../../target/cyw43-firmware/nvram_rp2040.bin");
 
     let state = CYW43_STATE.init(cyw43::State::new());
     let (_net_device, bt_device, mut control, cyw43_runner) =
@@ -65,7 +64,7 @@ struct CarService {
 /// Run the BLE stack.
 pub async fn run<C>(
     controller: C,
-    command_signal: &'static Signal<ThreadModeRawMutex, CarCommand>,
+    drive_command_signal: &'static Signal<ThreadModeRawMutex, DriveCommand>,
     indicator_signal: &'static Signal<ThreadModeRawMutex, IndicatorState>,
     duty_limits: DutyLimits,
 ) where
@@ -100,7 +99,7 @@ pub async fn run<C>(
                     let _ = gatt_events_task(
                         &server,
                         &conn,
-                        command_signal,
+                        drive_command_signal,
                         indicator_signal,
                         duty_limits,
                     )
@@ -133,7 +132,7 @@ async fn ble_task<C: Controller, P: PacketPool>(mut runner: Runner<'_, C, P>) {
 async fn gatt_events_task<P: PacketPool>(
     server: &Server<'_>,
     conn: &GattConnection<'_, '_, P>,
-    command_signal: &'static Signal<ThreadModeRawMutex, CarCommand>,
+    drive_command_signal: &'static Signal<ThreadModeRawMutex, DriveCommand>,
     indicator_signal: &'static Signal<ThreadModeRawMutex, IndicatorState>,
     duty_limits: DutyLimits,
 ) -> Result<(), Error> {
@@ -147,7 +146,7 @@ async fn gatt_events_task<P: PacketPool>(
         match conn.next().await {
             GattConnectionEvent::Disconnected { reason } => {
                 // Immediately halt motors on disconnect
-                command_signal.signal(CarCommand::Disconnected);
+                drive_command_signal.signal(DriveCommand::STOP);
                 indicator_signal.signal(IndicatorState::Advertising);
                 break reason;
             }
@@ -162,8 +161,7 @@ async fn gatt_events_task<P: PacketPool>(
                     });
 
                     if let Some(command) = command {
-                        conn.set(&drive_command_char, &encode_drive_command(command))?;
-                        command_signal.signal(CarCommand::Drive(command));
+                        drive_command_signal.signal(command);
                     }
                 }
                 let reply = event.accept();

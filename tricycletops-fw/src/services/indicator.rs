@@ -13,7 +13,6 @@ use embassy_time::{Duration, Timer};
 pub enum IndicatorState {
     Advertising,
     Connected,
-    Failsafe,
 }
 
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
@@ -32,10 +31,6 @@ impl IndicatorState {
             Self::Connected => BlinkPattern {
                 on_ms: 1000,
                 off_ms: 0,
-            },
-            Self::Failsafe => BlinkPattern {
-                on_ms: 100,
-                off_ms: 100,
             },
         }
     }
@@ -115,21 +110,14 @@ mod tests {
             IndicatorState::Advertising.pattern(),
             BlinkPattern {
                 on_ms: 500,
-                off_ms: 500,
+                off_ms: 500
             }
         );
         assert_eq!(
             IndicatorState::Connected.pattern(),
             BlinkPattern {
                 on_ms: 1000,
-                off_ms: 0,
-            }
-        );
-        assert_eq!(
-            IndicatorState::Failsafe.pattern(),
-            BlinkPattern {
-                on_ms: 100,
-                off_ms: 100,
+                off_ms: 0
             }
         );
     }

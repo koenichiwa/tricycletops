@@ -1,4 +1,12 @@
-pub use crate::car_control::DriveCommand;
+#[derive(Clone, Copy, Debug, PartialEq, Eq, defmt::Format)]
+pub struct DriveCommand {
+    pub left: i32,
+    pub right: i32,
+}
+
+impl DriveCommand {
+    pub const STOP: Self = Self { left: 0, right: 0 };
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, defmt::Format)]
 pub struct DutyLimits {
@@ -30,13 +38,6 @@ pub fn decode_drive_command(data: &[u8]) -> Option<DriveCommand> {
     })
 }
 
-pub fn encode_drive_command(cmd: DriveCommand) -> [u8; 8] {
-    let mut bytes = [0u8; 8];
-    bytes[0..4].copy_from_slice(&cmd.left.to_le_bytes());
-    bytes[4..8].copy_from_slice(&cmd.right.to_le_bytes());
-    bytes
-}
-
 pub fn encode_duty_limits(limits: DutyLimits) -> [u8; 8] {
     let mut bytes = [0u8; 8];
     bytes[0..2].copy_from_slice(&limits.left_min.to_le_bytes());
@@ -44,19 +45,6 @@ pub fn encode_duty_limits(limits: DutyLimits) -> [u8; 8] {
     bytes[4..6].copy_from_slice(&limits.right_min.to_le_bytes());
     bytes[6..8].copy_from_slice(&limits.right_max.to_le_bytes());
     bytes
-}
-
-pub fn decode_duty_limits(data: &[u8]) -> Option<DutyLimits> {
-    if data.len() != 8 {
-        return None;
-    }
-
-    Some(DutyLimits {
-        left_min: u16::from_le_bytes(data[0..2].try_into().ok()?),
-        left_max: u16::from_le_bytes(data[2..4].try_into().ok()?),
-        right_min: u16::from_le_bytes(data[4..6].try_into().ok()?),
-        right_max: u16::from_le_bytes(data[6..8].try_into().ok()?),
-    })
 }
 
 #[cfg(test)]
@@ -99,21 +87,7 @@ mod tests {
     }
 
     #[test]
-    fn test_encode_drive_command_and_roundtrip() {
-        let cmd = DriveCommand {
-            left: 1234,
-            right: -5678,
-        };
-        let encoded = encode_drive_command(cmd);
-        assert_eq!(&encoded[0..4], &1234i32.to_le_bytes());
-        assert_eq!(&encoded[4..8], &(-5678i32).to_le_bytes());
-
-        let decoded = decode_drive_command(&encoded).expect("roundtrip decode");
-        assert_eq!(decoded, cmd);
-    }
-
-    #[test]
-    fn test_encode_and_decode_duty_limits() {
+    fn test_encode_duty_limits() {
         let limits = DutyLimits {
             left_min: 200,
             left_max: 2500,
@@ -125,15 +99,5 @@ mod tests {
         assert_eq!(&encoded[2..4], &2500u16.to_le_bytes());
         assert_eq!(&encoded[4..6], &250u16.to_le_bytes());
         assert_eq!(&encoded[6..8], &2500u16.to_le_bytes());
-
-        let decoded = decode_duty_limits(&encoded).expect("duty limits roundtrip");
-        assert_eq!(decoded, limits);
-    }
-
-    #[test]
-    fn test_decode_duty_limits_invalid_lengths() {
-        assert_eq!(decode_duty_limits(&[]), None);
-        assert_eq!(decode_duty_limits(&[0; 7]), None);
-        assert_eq!(decode_duty_limits(&[0; 9]), None);
     }
 }
