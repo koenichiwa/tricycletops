@@ -1,23 +1,12 @@
+pub use crate::domain::motor::{Direction, Motor};
+#[cfg(any(test, feature = "mock"))]
+pub use crate::domain::motor::MockMotor;
+
 #[cfg(all(target_arch = "arm", target_os = "none"))]
 use embassy_rp::{
     gpio::Output,
     pwm::{PwmError, PwmOutput, SetDutyCycle},
 };
-
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, defmt::Format)]
-pub enum Direction {
-    #[default]
-    Forward,
-    Reverse,
-}
-
-pub trait Motor {
-    type Error: core::fmt::Debug;
-
-    fn max_duty(&self) -> u16;
-    fn set_duty(&mut self, duty: u16, direction: Direction) -> Result<(), Self::Error>;
-    fn stop(&mut self) -> Result<(), Self::Error>;
-}
 
 #[cfg(all(target_arch = "arm", target_os = "none"))]
 pub struct MotorControl<'a> {

@@ -3,7 +3,7 @@
 ## 1. Domain Layer Extraction
 
 - [x] 1.1 Create `src/domain/protocol.rs` and `src/domain/mod.rs` with `DriveCommand`, `DutyLimits`, and byte serialization/deserialization; verify existing protocol host unit tests pass.
-- [ ] 1.2 Create `src/domain/motor.rs` with `Motor` trait, `Direction` enum, and the canonical `MockMotor` test fixture gated under `#[cfg(any(test, feature = "mock"))]`; verify test compilation.
+- [x] 1.2 Create `src/domain/motor.rs` with `Motor` trait, `Direction` enum, and the canonical `MockMotor` test fixture gated under `#[cfg(any(test, feature = "mock"))]`; verify test compilation.
 - [ ] 1.3 Create `src/domain/car.rs` containing pure synchronous `CarControl<L, R>`, `CarState`, `CarCommand`, `split_speed()` kinematics, and synchronous state handlers, importing `MockMotor` from `domain::motor`; verify with `mise run //tricycletops-fw:test-host`.
 
 ## 2. BSP Layer Extraction
