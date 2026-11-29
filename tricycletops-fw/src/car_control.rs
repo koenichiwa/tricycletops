@@ -135,77 +135,43 @@ impl<L: Motor, R: Motor> CarControl<L, R> {
         let mut state = CarState::Stopped;
 
         loop {
-            match state {
-                CarState::Stopped => match car_command_signal.wait().await {
-                    CarCommand::Drive(cmd) => {
-                        info!(
-                            "Car control task: setting speeds left={}, right={}",
-                            cmd.left, cmd.right
-                        );
-                        match self.handle_command(cmd) {
-                            Ok(()) => {
-                                if cmd.left != 0 || cmd.right != 0 {
-                                    state = CarState::Moving;
-                                }
-                            }
-                            Err(err) => {
-                                warn!(
-                                    "Motor error setting speeds: {:?}",
-                                    defmt::Debug2Format(&err)
-                                );
-                                state = CarState::Stopped;
-                            }
-                        }
-                    }
-                    CarCommand::Disconnected => {
-                        if let Err(err) = self.handle_disconnect() {
+            let command_res = match state {
+                CarState::Stopped => Ok(car_command_signal.wait().await),
+                CarState::Moving => with_timeout(WATCHDOG_TIMEOUT, car_command_signal.wait()).await,
+            };
+
+            match command_res {
+                Ok(CarCommand::Drive(cmd)) => {
+                    info!(
+                        "Car control task: setting speeds left={}, right={}",
+                        cmd.left, cmd.right
+                    );
+                    let is_moving = cmd.left != 0 || cmd.right != 0;
+                    state = match self.handle_command(cmd) {
+                        Ok(()) if is_moving => CarState::Moving,
+                        Ok(()) => CarState::Stopped,
+                        Err(err) => {
                             warn!(
-                                "Motor error during disconnect: {:?}",
+                                "Motor error setting speeds: {:?}",
                                 defmt::Debug2Format(&err)
                             );
+                            CarState::Stopped
                         }
-                        state = CarState::Stopped;
+                    };
+                }
+                Ok(CarCommand::Disconnected) => {
+                    if let Err(err) = self.handle_disconnect() {
+                        warn!(
+                            "Motor error during disconnect: {:?}",
+                            defmt::Debug2Format(&err)
+                        );
                     }
-                },
-                CarState::Moving => {
-                    match with_timeout(WATCHDOG_TIMEOUT, car_command_signal.wait()).await {
-                        Ok(CarCommand::Drive(cmd)) => {
-                            info!(
-                                "Car control task: setting speeds left={}, right={}",
-                                cmd.left, cmd.right
-                            );
-                            match self.handle_command(cmd) {
-                                Ok(()) => {
-                                    if cmd.left == 0 && cmd.right == 0 {
-                                        state = CarState::Stopped;
-                                    } else {
-                                        state = CarState::Moving;
-                                    }
-                                }
-                                Err(err) => {
-                                    warn!(
-                                        "Motor error setting speeds: {:?}",
-                                        defmt::Debug2Format(&err)
-                                    );
-                                    state = CarState::Stopped;
-                                }
-                            }
-                        }
-                        Ok(CarCommand::Disconnected) => {
-                            if let Err(err) = self.handle_disconnect() {
-                                warn!(
-                                    "Motor error during disconnect: {:?}",
-                                    defmt::Debug2Format(&err)
-                                );
-                            }
-                            state = CarState::Stopped;
-                        }
-                        Err(_) => {
-                            // Watchdog timeout elapsed without receiving a new drive command -> safety halt
-                            self.handle_watchdog_timeout();
-                            state = CarState::Stopped;
-                        }
-                    }
+                    state = CarState::Stopped;
+                }
+                Err(_) => {
+                    // Watchdog timeout elapsed without receiving a new drive command -> safety halt
+                    self.handle_watchdog_timeout();
+                    state = CarState::Stopped;
                 }
             }
         }
