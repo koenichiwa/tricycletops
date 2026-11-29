@@ -12,5 +12,5 @@
 
 ## 3. Verification
 
-- [ ] 3.1 Verify target compilation with `cargo clippy --target thumbv6m-none-eabi` in `tricycletops-fw`.
-- [ ] 3.2 Execute repository validation suite via `mise run check` to verify host tests, linters, and target builds.
+- [x] 3.1 Verify target compilation with `cargo clippy --target thumbv6m-none-eabi` in `tricycletops-fw`.
+- [x] 3.2 Execute repository validation suite via `mise run check` to verify host tests, linters, and target builds.
