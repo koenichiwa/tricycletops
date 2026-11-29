@@ -11,9 +11,8 @@ use static_cell::StaticCell;
 use trouble_host::prelude::*;
 
 use crate::bsp::{Cyw43Runner, Cyw43Spi};
-use crate::domain::car::CarCommand;
 use crate::domain::protocol::{
-    DutyLimits, decode_drive_command, encode_drive_command, encode_duty_limits,
+    CarCommand, DutyLimits, decode_drive_command, encode_drive_command, encode_duty_limits,
 };
 use crate::services::indicator::IndicatorState;
 

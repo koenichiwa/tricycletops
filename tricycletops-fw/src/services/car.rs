@@ -4,7 +4,8 @@ use embassy_sync::signal::Signal;
 use embassy_time::{Duration, with_timeout};
 
 use crate::bsp::MotorControl;
-use crate::domain::car::{CarCommand, CarControl, CarState};
+use crate::domain::car::{CarControl, CarState};
+use crate::domain::protocol::CarCommand;
 
 pub async fn run_car(
     mut car: CarControl<MotorControl<'static>, MotorControl<'static>>,

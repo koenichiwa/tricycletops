@@ -5,12 +5,6 @@ pub const LEFT_MOTOR_MIN_DUTY: u16 = 200;
 pub const RIGHT_MOTOR_MIN_DUTY: u16 = 200;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, defmt::Format)]
-pub enum CarCommand {
-    Drive(DriveCommand),
-    Disconnected,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, defmt::Format)]
 pub enum CarState {
     Stopped,
     Moving,

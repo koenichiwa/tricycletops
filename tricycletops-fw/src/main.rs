@@ -8,7 +8,8 @@ use embassy_sync::signal::Signal;
 use panic_probe as _;
 
 use tricycletops_fw::bsp::Board;
-use tricycletops_fw::domain::car::{CarCommand, CarControl};
+use tricycletops_fw::domain::car::CarControl;
+use tricycletops_fw::domain::protocol::CarCommand;
 use tricycletops_fw::services::ble;
 use tricycletops_fw::services::car::car_control_task;
 use tricycletops_fw::services::indicator::{self, IndicatorState};
