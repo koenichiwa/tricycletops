@@ -2,6 +2,9 @@
 
 pub mod domain;
 
+#[cfg(all(target_arch = "arm", target_os = "none"))]
+pub mod bsp;
+
 pub mod car_control;
 pub mod indicator;
 pub mod motor_control;
