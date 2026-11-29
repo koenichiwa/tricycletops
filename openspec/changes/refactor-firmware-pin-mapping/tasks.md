@@ -7,7 +7,7 @@
 
 ## 2. Board Driver Initialization & Assertion Removal
 
-- [ ] 2.1 Refactor `Board::init()` in `src/bsp/board.rs` to consume `BoardPeripherals::from_rp2040(p)` and wire drivers directly from typed `BoardPeripherals` fields.
+- [x] 2.1 Refactor `Board::init()` in `src/bsp/board.rs` to consume `BoardPeripherals::from_rp2040(p)` and wire drivers directly from typed `BoardPeripherals` fields.
 - [ ] 2.2 Delete all 8 brittle `const _: () = assert!(...);` compile-time assertions in `src/bsp/board.rs`.
 
 ## 3. Verification
