@@ -1,7 +1,7 @@
 #[cfg(all(target_arch = "arm", target_os = "none"))]
 use embassy_rp::{
     gpio::Output,
-    pwm::{Pwm, PwmError, SetDutyCycle},
+    pwm::{PwmError, PwmOutput, SetDutyCycle},
 };
 
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, defmt::Format)]
@@ -74,13 +74,13 @@ impl Motor for MockMotor {
 
 #[cfg(all(target_arch = "arm", target_os = "none"))]
 pub struct MotorControl<'a> {
-    speed_pin: Pwm<'a>,
+    speed_pin: PwmOutput<'a>,
     direction_pin: Output<'a>,
 }
 
 #[cfg(all(target_arch = "arm", target_os = "none"))]
 impl<'a> MotorControl<'a> {
-    pub const fn new(speed_pin: Pwm<'a>, direction_pin: Output<'a>) -> Self {
+    pub const fn new(speed_pin: PwmOutput<'a>, direction_pin: Output<'a>) -> Self {
         Self {
             speed_pin,
             direction_pin,

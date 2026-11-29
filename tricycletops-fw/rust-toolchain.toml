@@ -1,4 +1,4 @@
 [toolchain]
 channel = "nightly"
 targets = ["thumbv6m-none-eabi"]
-components = ["rustfmt", "clippy"]
+components = ["rustfmt", "clippy", "rust-src"]

@@ -185,3 +185,18 @@ The firmware outputs real-time `defmt` diagnostic logs over USB CDC-ACM serial (
     - **Advertising**: 1Hz blinking (500ms ON / 500ms OFF).
     - **Connected**: Solid ON when actively connected and controlled.
     - **Failsafe**: 5Hz rapid blinking (100ms ON / 100ms OFF) if the 500ms command watchdog times out or a motor actuator error occurs.
+
+---
+
+## 🔌 Hardware Pinout & Wiring
+
+The Tricycletops robotic car connects a Raspberry Pi Pico W to a dual-channel DC motor driver:
+
+| Pico W Header Pin | GPIO | Function | Connection |
+|---|---|---|---|
+| **Pin 1** | GP0 | `PWM_SLICE0` Channel A | Left Motor Speed (PWM) |
+| **Pin 2** | GP1 | `PWM_SLICE0` Channel B | Right Motor Speed (PWM) |
+| **Pin 3** | GND | Common Ground | Motor Driver Logic GND |
+| **Pin 4** | GP2 | GPIO Output | Left Motor Direction (DIR) |
+| **Pin 5** | GP3 | GPIO Output | Right Motor Direction (DIR) |
+| **Pin 20** | GP15 | GPIO Output | Onboard Status Indicator LED |
