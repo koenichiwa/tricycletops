@@ -1,6 +1,7 @@
 #![cfg_attr(not(test), no_std)]
 
 pub mod domain;
+pub mod services;
 
 #[cfg(all(target_arch = "arm", target_os = "none"))]
 pub mod bsp;
