@@ -4,7 +4,7 @@ use embassy_sync::signal::Signal;
 use embassy_time::{Duration, with_timeout};
 
 use crate::bsp::MotorControl;
-use crate::domain::car::{CarControl, CarState};
+use crate::domain::car::CarControl;
 use crate::domain::protocol::CarCommand;
 
 pub async fn run_car(
@@ -13,12 +13,11 @@ pub async fn run_car(
 ) -> ! {
     const WATCHDOG_TIMEOUT: Duration = Duration::from_millis(500);
 
-    let mut state = CarState::Stopped;
-
     loop {
-        let command_res = match state {
-            CarState::Stopped => Ok(car_command_signal.wait().await),
-            CarState::Moving => with_timeout(WATCHDOG_TIMEOUT, car_command_signal.wait()).await,
+        let command_res = if car.is_stopped() {
+            Ok(car_command_signal.wait().await)
+        } else {
+            with_timeout(WATCHDOG_TIMEOUT, car_command_signal.wait()).await
         };
 
         match command_res {
@@ -27,18 +26,12 @@ pub async fn run_car(
                     "Car control task: setting speeds left={}, right={}",
                     cmd.left, cmd.right
                 );
-                let is_moving = cmd.left != 0 || cmd.right != 0;
-                state = match car.handle_command(cmd) {
-                    Ok(()) if is_moving => CarState::Moving,
-                    Ok(()) => CarState::Stopped,
-                    Err(err) => {
-                        warn!(
-                            "Motor error setting speeds: {:?}",
-                            defmt::Debug2Format(&err)
-                        );
-                        CarState::Stopped
-                    }
-                };
+                if let Err(err) = car.handle_command(cmd) {
+                    warn!(
+                        "Motor error setting speeds: {:?}",
+                        defmt::Debug2Format(&err)
+                    );
+                }
             }
             Ok(CarCommand::Disconnected) => {
                 if let Err(err) = car.handle_disconnect() {
@@ -47,12 +40,10 @@ pub async fn run_car(
                         defmt::Debug2Format(&err)
                     );
                 }
-                state = CarState::Stopped;
             }
             Err(_) => {
                 // Watchdog timeout elapsed without receiving a new drive command -> safety halt
                 car.handle_watchdog_timeout();
-                state = CarState::Stopped;
             }
         }
     }

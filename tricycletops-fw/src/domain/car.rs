@@ -4,12 +4,6 @@ use crate::domain::protocol::{DriveCommand, DutyLimits};
 pub const LEFT_MOTOR_MIN_DUTY: u16 = 200;
 pub const RIGHT_MOTOR_MIN_DUTY: u16 = 200;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, defmt::Format)]
-pub enum CarState {
-    Stopped,
-    Moving,
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CarControlError<L, R> {
     LeftMotor(L),
@@ -99,6 +93,10 @@ impl<L: Motor, R: Motor> CarControl<L, R> {
         }
     }
 
+    pub fn is_stopped(&self) -> bool {
+        self.left_motor.is_stopped() && self.right_motor.is_stopped()
+    }
+
     pub fn handle_watchdog_timeout(&mut self) {
         let _ = self.stop();
     }
@@ -120,7 +118,7 @@ pub fn split_speed(speed: i32, max_duty: u16) -> (u16, Direction) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::motor::MockMotor;
+    use crate::domain::motor::mock::MockMotor;
 
     #[test]
     fn test_split_speed_zero() {
@@ -194,6 +192,7 @@ mod tests {
         let right = MockMotor::new(2500);
         let mut car = CarControl::new(left, right);
 
+        assert!(car.is_stopped());
         assert!(car.set_speeds(1000, -1500).is_ok());
         assert_eq!(car.left_motor().current_duty, 1000);
         assert_eq!(car.left_motor().current_direction, Direction::Forward);
@@ -202,6 +201,7 @@ mod tests {
         assert_eq!(car.right_motor().current_duty, 1500);
         assert_eq!(car.right_motor().current_direction, Direction::Reverse);
         assert!(!car.right_motor().stopped);
+        assert!(!car.is_stopped());
     }
 
     #[test]
@@ -210,12 +210,15 @@ mod tests {
         let right = MockMotor::new(2500);
         let mut car = CarControl::new(left, right);
 
+        assert!(car.is_stopped());
         assert!(car.set_speeds(1000, 1000).is_ok());
+        assert!(!car.is_stopped());
         assert!(car.stop().is_ok());
         assert!(car.left_motor().stopped);
         assert_eq!(car.left_motor().current_duty, 0);
         assert!(car.right_motor().stopped);
         assert_eq!(car.right_motor().current_duty, 0);
+        assert!(car.is_stopped());
     }
 
     #[test]
@@ -251,6 +254,7 @@ mod tests {
         );
         assert!(car.left_motor().stopped);
         assert!(car.right_motor().stopped);
+        assert!(car.is_stopped());
     }
 
     #[test]
@@ -262,6 +266,7 @@ mod tests {
         // Start motors
         assert!(car.set_speeds(1000, 1000).is_ok());
         assert!(!car.left_motor().stopped);
+        assert!(!car.is_stopped());
 
         // Watchdog timeout occurs
         car.handle_watchdog_timeout();
@@ -270,6 +275,7 @@ mod tests {
         assert_eq!(car.left_motor().current_duty, 0);
         assert!(car.right_motor().stopped);
         assert_eq!(car.right_motor().current_duty, 0);
+        assert!(car.is_stopped());
     }
 
     #[test]
@@ -279,11 +285,13 @@ mod tests {
         let mut car = CarControl::new(left, right);
 
         assert!(car.set_speeds(1000, 1000).is_ok());
+        assert!(!car.is_stopped());
         let res = car.handle_disconnect();
 
         assert!(res.is_ok());
         assert!(car.left_motor().stopped);
         assert!(car.right_motor().stopped);
+        assert!(car.is_stopped());
     }
 
     #[test]
@@ -303,6 +311,7 @@ mod tests {
         assert_eq!(car.left_motor().current_direction, Direction::Forward);
         assert_eq!(car.right_motor().current_duty, 1200);
         assert_eq!(car.right_motor().current_direction, Direction::Reverse);
+        assert!(!car.is_stopped());
 
         // Zero-speed command halts motors
         let stop_cmd = DriveCommand { left: 0, right: 0 };
@@ -310,5 +319,47 @@ mod tests {
         assert!(res_stop.is_ok());
         assert!(car.left_motor().stopped);
         assert!(car.right_motor().stopped);
+        assert!(car.is_stopped());
+    }
+
+    #[test]
+    fn test_car_control_is_stopped_lifecycle() {
+        let left = MockMotor::new(2500);
+        let right = MockMotor::new(2500);
+        let mut car = CarControl::new(left, right);
+
+        // Initially stopped
+        assert!(car.is_stopped());
+
+        // Moving when non-zero speeds are set
+        assert!(
+            car.handle_command(DriveCommand {
+                left: 500,
+                right: 500
+            })
+            .is_ok()
+        );
+        assert!(!car.is_stopped());
+
+        // Stopped after zero-speed drive command
+        assert!(
+            car.handle_command(DriveCommand { left: 0, right: 0 })
+                .is_ok()
+        );
+        assert!(car.is_stopped());
+
+        // Moving when single motor is active
+        assert!(
+            car.handle_command(DriveCommand {
+                left: 500,
+                right: 0
+            })
+            .is_ok()
+        );
+        assert!(!car.is_stopped());
+
+        // Stopped after watchdog timeout
+        car.handle_watchdog_timeout();
+        assert!(car.is_stopped());
     }
 }

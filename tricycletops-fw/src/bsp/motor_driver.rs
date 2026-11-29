@@ -8,6 +8,7 @@ use crate::domain::motor::{Direction, Motor};
 pub struct MotorControl<'a> {
     speed_pin: PwmOutput<'a>,
     direction_pin: Output<'a>,
+    stopped: bool,
 }
 
 impl<'a> MotorControl<'a> {
@@ -15,6 +16,7 @@ impl<'a> MotorControl<'a> {
         Self {
             speed_pin,
             direction_pin,
+            stopped: true,
         }
     }
 }
@@ -45,12 +47,19 @@ impl<'a> Motor for MotorControl<'a> {
             }
         }
 
+        self.stopped = false;
+
         Ok(())
     }
 
     fn stop(&mut self) -> Result<(), Self::Error> {
         self.speed_pin.set_duty_cycle_fully_off()?;
         self.direction_pin.set_low();
+        self.stopped = true;
         Ok(())
+    }
+
+    fn is_stopped(&self) -> bool {
+        self.stopped
     }
 }
