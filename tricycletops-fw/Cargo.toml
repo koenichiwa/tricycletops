@@ -24,15 +24,11 @@ path = "src/main.rs"
 test = false
 
 [dependencies]
-embassy-sync = { version = "0.8.0" }
-critical-section = "1.2"
 defmt = "1.2.0"
 
-[target.'cfg(not(all(target_arch = "arm", target_os = "none")))'.dependencies]
-critical-section = { version = "1.2", features = ["std"] }
-embassy-time = { version = "0.5.1", features = ["generic-queue-64"] }
-
 [target.'cfg(all(target_arch = "arm", target_os = "none"))'.dependencies]
+critical-section = "1.2"
+embassy-sync = { version = "0.8.0" }
 portable-atomic = { version = "1.15.0", features = ["critical-section"] }
 embassy-futures = { version = "0.1.2", features = ["defmt"] }
 static_cell = "2.1.0"

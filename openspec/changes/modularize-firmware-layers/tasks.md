@@ -21,5 +21,5 @@
 
 ## 4. Root Wiring, Cleanup & Validation
 
-- [ ] 4.1 Update `src/lib.rs` and `src/main.rs` to expose `domain`, `bsp`, and `services` with top-level target architecture gating, and remove obsolete root files (`src/car_control.rs`, `src/motor_control.rs`, `src/board.rs`, `src/protocol.rs`, `src/indicator.rs`, `src/ble_peripheral.rs`, `src/usb_logger.rs`).
+- [x] 4.1 Update `src/lib.rs` and `src/main.rs` to expose `domain`, `bsp`, and `services` with top-level target architecture gating, and remove obsolete root files (`src/car_control.rs`, `src/motor_control.rs`, `src/board.rs`, `src/protocol.rs`, `src/indicator.rs`, `src/ble_peripheral.rs`, `src/usb_logger.rs`).
 - [ ] 4.2 Verify the full test and lint suite across host and target by running `mise run //tricycletops-fw:test-host`, `mise run //tricycletops-fw:check`, and `mise run //tricycletops-fw:clippy` with zero warnings and all tests passing.
