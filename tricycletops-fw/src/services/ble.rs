@@ -11,9 +11,7 @@ use static_cell::StaticCell;
 use trouble_host::prelude::*;
 
 use crate::bsp::{Cyw43Runner, Cyw43Spi};
-use crate::domain::protocol::{
-    DriveCommand, DutyLimits, decode_drive_command, encode_drive_command, encode_duty_limits,
-};
+use crate::domain::protocol::{DriveCommand, DutyLimits, decode_drive_command, encode_duty_limits};
 use crate::services::indicator::IndicatorState;
 
 static CYW43_STATE: StaticCell<cyw43::State> = StaticCell::new();
@@ -163,7 +161,6 @@ async fn gatt_events_task<P: PacketPool>(
                     });
 
                     if let Some(command) = command {
-                        conn.set(&drive_command_char, &encode_drive_command(command))?;
                         drive_command_signal.signal(command);
                     }
                 }
