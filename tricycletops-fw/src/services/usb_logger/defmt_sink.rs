@@ -32,7 +32,7 @@ impl UsbLogger {
         }
     }
 
-    pub fn acquire(&self) {
+    fn acquire(&self) {
         // SAFETY: `critical_section::acquire()` disables interrupts to enter a critical section,
         // returning the previous interrupt state to be restored on release.
         let restore = unsafe { critical_section::acquire() };
@@ -59,7 +59,7 @@ impl UsbLogger {
 
     // SAFETY: The caller must ensure that `acquire()` has been called before `write()`,
     // establishing a critical section and exclusive mutable access to the encoder and controller.
-    pub unsafe fn write(&self, bytes: &[u8]) {
+    unsafe fn write(&self, bytes: &[u8]) {
         // SAFETY: Exclusive access is guaranteed by the critical section established by `acquire()`.
         let encoder = unsafe { &mut *self.encoder.get() };
         let controller = unsafe { &mut *self.controller.get() };
@@ -72,7 +72,7 @@ impl UsbLogger {
 
     // SAFETY: The caller must ensure that `acquire()` was called prior to `release()` and that the
     // critical section is still active.
-    pub unsafe fn release(&self) {
+    unsafe fn release(&self) {
         if !self.taken.load(Ordering::Relaxed) {
             panic!("defmt release outside of critical section");
         }
@@ -100,7 +100,7 @@ impl UsbLogger {
 
     // SAFETY: The caller must ensure that calling `flush()` does not violate aliasing rules
     // or is done within a synchronized context.
-    pub unsafe fn flush(&self) {
+    unsafe fn flush(&self) {
         // SAFETY: Mutable access to controller to trigger frame flushing on demand.
         unsafe {
             let controller = &mut *self.controller.get();
@@ -108,6 +108,12 @@ impl UsbLogger {
                 WAKER.wake();
             }
         }
+    }
+}
+
+impl Default for UsbLogger {
+    fn default() -> Self {
+        Self::new()
     }
 }
 
