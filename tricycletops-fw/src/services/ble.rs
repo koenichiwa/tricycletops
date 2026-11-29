@@ -12,7 +12,7 @@ use trouble_host::prelude::*;
 
 use crate::bsp::{Cyw43Runner, Cyw43Spi};
 use crate::domain::protocol::{
-    CarCommand, DutyLimits, decode_drive_command, encode_drive_command, encode_duty_limits,
+    DriveCommand, DutyLimits, decode_drive_command, encode_drive_command, encode_duty_limits,
 };
 use crate::services::indicator::IndicatorState;
 
@@ -66,7 +66,7 @@ struct CarService {
 /// Run the BLE stack.
 pub async fn run<C>(
     controller: C,
-    command_signal: &'static Signal<ThreadModeRawMutex, CarCommand>,
+    drive_command_signal: &'static Signal<ThreadModeRawMutex, DriveCommand>,
     indicator_signal: &'static Signal<ThreadModeRawMutex, IndicatorState>,
     duty_limits: DutyLimits,
 ) where
@@ -101,7 +101,7 @@ pub async fn run<C>(
                     let _ = gatt_events_task(
                         &server,
                         &conn,
-                        command_signal,
+                        drive_command_signal,
                         indicator_signal,
                         duty_limits,
                     )
@@ -134,7 +134,7 @@ async fn ble_task<C: Controller, P: PacketPool>(mut runner: Runner<'_, C, P>) {
 async fn gatt_events_task<P: PacketPool>(
     server: &Server<'_>,
     conn: &GattConnection<'_, '_, P>,
-    command_signal: &'static Signal<ThreadModeRawMutex, CarCommand>,
+    drive_command_signal: &'static Signal<ThreadModeRawMutex, DriveCommand>,
     indicator_signal: &'static Signal<ThreadModeRawMutex, IndicatorState>,
     duty_limits: DutyLimits,
 ) -> Result<(), Error> {
@@ -148,7 +148,7 @@ async fn gatt_events_task<P: PacketPool>(
         match conn.next().await {
             GattConnectionEvent::Disconnected { reason } => {
                 // Immediately halt motors on disconnect
-                command_signal.signal(CarCommand::Disconnected);
+                drive_command_signal.signal(DriveCommand::STOP);
                 indicator_signal.signal(IndicatorState::Advertising);
                 break reason;
             }
@@ -164,7 +164,7 @@ async fn gatt_events_task<P: PacketPool>(
 
                     if let Some(command) = command {
                         conn.set(&drive_command_char, &encode_drive_command(command))?;
-                        command_signal.signal(CarCommand::Drive(command));
+                        drive_command_signal.signal(command);
                     }
                 }
                 let reply = event.accept();

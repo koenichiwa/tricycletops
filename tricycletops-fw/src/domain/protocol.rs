@@ -1,13 +1,11 @@
 #[derive(Clone, Copy, Debug, PartialEq, Eq, defmt::Format)]
-pub enum CarCommand {
-    Drive(DriveCommand),
-    Disconnected,
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, defmt::Format)]
 pub struct DriveCommand {
     pub left: i32,
     pub right: i32,
+}
+
+impl DriveCommand {
+    pub const STOP: Self = Self { left: 0, right: 0 };
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, defmt::Format)]

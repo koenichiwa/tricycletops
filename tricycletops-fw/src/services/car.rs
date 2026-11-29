@@ -5,23 +5,23 @@ use embassy_time::{Duration, with_timeout};
 
 use crate::bsp::MotorControl;
 use crate::domain::car::CarControl;
-use crate::domain::protocol::CarCommand;
+use crate::domain::protocol::DriveCommand;
 
 pub async fn run_car(
     mut car: CarControl<MotorControl<'static>, MotorControl<'static>>,
-    car_command_signal: &'static Signal<ThreadModeRawMutex, CarCommand>,
+    drive_command_signal: &'static Signal<ThreadModeRawMutex, DriveCommand>,
 ) -> ! {
     const WATCHDOG_TIMEOUT: Duration = Duration::from_millis(500);
 
     loop {
         let command_res = if car.is_stopped() {
-            Ok(car_command_signal.wait().await)
+            Ok(drive_command_signal.wait().await)
         } else {
-            with_timeout(WATCHDOG_TIMEOUT, car_command_signal.wait()).await
+            with_timeout(WATCHDOG_TIMEOUT, drive_command_signal.wait()).await
         };
 
         match command_res {
-            Ok(CarCommand::Drive(cmd)) => {
+            Ok(cmd) => {
                 info!(
                     "Car control task: setting speeds left={}, right={}",
                     cmd.left, cmd.right
@@ -33,16 +33,8 @@ pub async fn run_car(
                     );
                 }
             }
-            Ok(CarCommand::Disconnected) => {
-                if let Err(err) = car.handle_disconnect() {
-                    warn!(
-                        "Motor error during disconnect: {:?}",
-                        defmt::Debug2Format(&err)
-                    );
-                }
-            }
             Err(_) => {
-                // Watchdog timeout elapsed without receiving a new drive command -> safety halt
+                warn!("Watchdog timeout elapsed, stopping motors");
                 car.handle_watchdog_timeout();
             }
         }
@@ -52,7 +44,7 @@ pub async fn run_car(
 #[embassy_executor::task]
 pub async fn car_control_task(
     car: CarControl<MotorControl<'static>, MotorControl<'static>>,
-    command_signal: &'static Signal<ThreadModeRawMutex, CarCommand>,
+    drive_command_signal: &'static Signal<ThreadModeRawMutex, DriveCommand>,
 ) -> ! {
-    run_car(car, command_signal).await
+    run_car(car, drive_command_signal).await
 }

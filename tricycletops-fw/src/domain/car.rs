@@ -100,10 +100,6 @@ impl<L: Motor, R: Motor> CarControl<L, R> {
     pub fn handle_watchdog_timeout(&mut self) {
         let _ = self.stop();
     }
-
-    pub fn handle_disconnect(&mut self) -> Result<(), CarControlError<L::Error, R::Error>> {
-        self.stop()
-    }
 }
 
 pub fn split_speed(speed: i32, max_duty: u16) -> (u16, Direction) {
@@ -279,22 +275,6 @@ mod tests {
     }
 
     #[test]
-    fn test_car_control_handle_disconnect() {
-        let left = MockMotor::new(2500);
-        let right = MockMotor::new(2500);
-        let mut car = CarControl::new(left, right);
-
-        assert!(car.set_speeds(1000, 1000).is_ok());
-        assert!(!car.is_stopped());
-        let res = car.handle_disconnect();
-
-        assert!(res.is_ok());
-        assert!(car.left_motor().stopped);
-        assert!(car.right_motor().stopped);
-        assert!(car.is_stopped());
-    }
-
-    #[test]
     fn test_car_control_handle_command_drive_and_stop() {
         let left = MockMotor::new(2500);
         let right = MockMotor::new(2500);
@@ -314,8 +294,7 @@ mod tests {
         assert!(!car.is_stopped());
 
         // Zero-speed command halts motors
-        let stop_cmd = DriveCommand { left: 0, right: 0 };
-        let res_stop = car.handle_command(stop_cmd);
+        let res_stop = car.handle_command(DriveCommand::STOP);
         assert!(res_stop.is_ok());
         assert!(car.left_motor().stopped);
         assert!(car.right_motor().stopped);

@@ -9,14 +9,14 @@ use panic_probe as _;
 
 use tricycletops_fw::bsp::Board;
 use tricycletops_fw::domain::car::CarControl;
-use tricycletops_fw::domain::protocol::CarCommand;
+use tricycletops_fw::domain::protocol::DriveCommand;
 use tricycletops_fw::services::ble;
 use tricycletops_fw::services::car::car_control_task;
 use tricycletops_fw::services::indicator::{self, IndicatorState};
 use tricycletops_fw::services::usb_logger;
 
 // Signals
-static CAR_COMMAND_SIGNAL: Signal<ThreadModeRawMutex, CarCommand> = Signal::new();
+static DRIVE_COMMAND_SIGNAL: Signal<ThreadModeRawMutex, DriveCommand> = Signal::new();
 static INDICATOR_SIGNAL: Signal<ThreadModeRawMutex, IndicatorState> = Signal::new();
 
 #[embassy_executor::main]
@@ -33,12 +33,12 @@ async fn main(spawner: Spawner) {
 
     let car = CarControl::new(board.left_motor, board.right_motor);
     let duty_limits = car.duty_limits();
-    spawner.spawn(car_control_task(car, &CAR_COMMAND_SIGNAL).unwrap());
+    spawner.spawn(car_control_task(car, &DRIVE_COMMAND_SIGNAL).unwrap());
 
     info!("Running BLE peripheral...");
     ble::run(
         ble_controller,
-        &CAR_COMMAND_SIGNAL,
+        &DRIVE_COMMAND_SIGNAL,
         &INDICATOR_SIGNAL,
         duty_limits,
     )
