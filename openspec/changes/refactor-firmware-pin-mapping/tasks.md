@@ -3,7 +3,7 @@
 ## 1. Typed Pin and Peripheral Mapping
 
 - [x] 1.1 Refactor `src/bsp/pins.rs` to declare `MotorPins`, `StatusPins`, `WirelessPeripherals`, and `BoardPeripherals` structs wrapping Embassy `Peri<'static, ...>` types with constructor `BoardPeripherals::from_rp2040(p: embassy_rp::Peripherals) -> Self`.
-- [ ] 1.2 Update `src/bsp.rs` exports to re-export `BoardPeripherals` and update BSP module documentation to reflect the typed peripheral mapping architecture.
+- [x] 1.2 Update `src/bsp.rs` exports to re-export `BoardPeripherals` and update BSP module documentation to reflect the typed peripheral mapping architecture.
 
 ## 2. Board Driver Initialization & Assertion Removal
 
