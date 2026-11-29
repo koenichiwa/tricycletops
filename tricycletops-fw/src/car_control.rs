@@ -5,8 +5,6 @@ use embassy_sync::{blocking_mutex::raw::RawMutex, signal::Signal};
 use embassy_time::{Duration, with_timeout};
 
 #[cfg(all(target_arch = "arm", target_os = "none"))]
-use crate::indicator::IndicatorState;
-#[cfg(all(target_arch = "arm", target_os = "none"))]
 use crate::motor_control::MotorControl;
 use crate::motor_control::{Direction, Motor};
 
@@ -23,6 +21,12 @@ pub struct DriveCommand {
 pub enum CarCommand {
     Drive(DriveCommand),
     Disconnected,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, defmt::Format)]
+pub enum CarState {
+    Stopped,
+    Moving,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -97,112 +101,110 @@ impl<L: Motor, R: Motor> CarControl<L, R> {
         &mut self.right_motor
     }
 
-    pub fn handle_command<M: RawMutex>(
+    pub fn handle_command(
         &mut self,
         cmd: DriveCommand,
-        indicator_signal: &Signal<M, crate::indicator::IndicatorState>,
-        in_failsafe: &mut bool,
     ) -> Result<(), CarControlError<L::Error, R::Error>> {
-        match self.set_speeds(cmd.left, cmd.right) {
-            Ok(()) => {
-                if *in_failsafe {
-                    *in_failsafe = false;
-                    indicator_signal.signal(crate::indicator::IndicatorState::Connected);
+        if cmd.left == 0 && cmd.right == 0 {
+            self.stop()
+        } else {
+            match self.set_speeds(cmd.left, cmd.right) {
+                Ok(()) => Ok(()),
+                Err(err) => {
+                    let _ = self.stop();
+                    Err(err)
                 }
-                Ok(())
-            }
-            Err(err) => {
-                let _ = self.stop();
-                *in_failsafe = true;
-                indicator_signal.signal(crate::indicator::IndicatorState::Failsafe);
-                Err(err)
             }
         }
     }
 
-    pub fn handle_watchdog_timeout<M: RawMutex>(
-        &mut self,
-        indicator_signal: &Signal<M, crate::indicator::IndicatorState>,
-        in_failsafe: &mut bool,
-    ) {
+    pub fn handle_watchdog_timeout(&mut self) {
         let _ = self.stop();
-        *in_failsafe = true;
-        indicator_signal.signal(crate::indicator::IndicatorState::Failsafe);
     }
 
-    pub fn handle_disconnect(
-        &mut self,
-        in_failsafe: &mut bool,
-    ) -> Result<(), CarControlError<L::Error, R::Error>> {
-        *in_failsafe = false;
+    pub fn handle_disconnect(&mut self) -> Result<(), CarControlError<L::Error, R::Error>> {
         self.stop()
     }
 
     pub async fn run<M: RawMutex>(
         &mut self,
         car_command_signal: &'static Signal<M, CarCommand>,
-        indicator_signal: &'static Signal<M, crate::indicator::IndicatorState>,
     ) -> ! {
         const WATCHDOG_TIMEOUT: Duration = Duration::from_millis(500);
 
-        let mut has_received_command = false;
-        let mut in_failsafe = false;
+        let mut state = CarState::Stopped;
 
         loop {
-            if !has_received_command {
-                match car_command_signal.wait().await {
+            match state {
+                CarState::Stopped => match car_command_signal.wait().await {
                     CarCommand::Drive(cmd) => {
-                        has_received_command = true;
-                        info!(
-                            "Car control task: setting initial speeds left={}, right={}",
-                            cmd.left, cmd.right
-                        );
-                        if let Err(err) =
-                            self.handle_command(cmd, indicator_signal, &mut in_failsafe)
-                        {
-                            warn!(
-                                "Motor error setting speeds: {:?}",
-                                defmt::Debug2Format(&err)
-                            );
-                        }
-                    }
-                    CarCommand::Disconnected => {
-                        if let Err(err) = self.handle_disconnect(&mut in_failsafe) {
-                            warn!(
-                                "Motor error during disconnect: {:?}",
-                                defmt::Debug2Format(&err)
-                            );
-                        }
-                    }
-                }
-            } else {
-                match with_timeout(WATCHDOG_TIMEOUT, car_command_signal.wait()).await {
-                    Ok(CarCommand::Drive(cmd)) => {
                         info!(
                             "Car control task: setting speeds left={}, right={}",
                             cmd.left, cmd.right
                         );
-                        if let Err(err) =
-                            self.handle_command(cmd, indicator_signal, &mut in_failsafe)
-                        {
-                            warn!(
-                                "Motor error setting speeds: {:?}",
-                                defmt::Debug2Format(&err)
-                            );
+                        match self.handle_command(cmd) {
+                            Ok(()) => {
+                                if cmd.left != 0 || cmd.right != 0 {
+                                    state = CarState::Moving;
+                                }
+                            }
+                            Err(err) => {
+                                warn!(
+                                    "Motor error setting speeds: {:?}",
+                                    defmt::Debug2Format(&err)
+                                );
+                                state = CarState::Stopped;
+                            }
                         }
                     }
-                    Ok(CarCommand::Disconnected) => {
-                        has_received_command = false;
-                        if let Err(err) = self.handle_disconnect(&mut in_failsafe) {
+                    CarCommand::Disconnected => {
+                        if let Err(err) = self.handle_disconnect() {
                             warn!(
                                 "Motor error during disconnect: {:?}",
                                 defmt::Debug2Format(&err)
                             );
                         }
+                        state = CarState::Stopped;
                     }
-                    Err(_) => {
-                        // Watchdog timeout elapsed without receiving a new drive command -> safety halt
-                        self.handle_watchdog_timeout(indicator_signal, &mut in_failsafe);
+                },
+                CarState::Moving => {
+                    match with_timeout(WATCHDOG_TIMEOUT, car_command_signal.wait()).await {
+                        Ok(CarCommand::Drive(cmd)) => {
+                            info!(
+                                "Car control task: setting speeds left={}, right={}",
+                                cmd.left, cmd.right
+                            );
+                            match self.handle_command(cmd) {
+                                Ok(()) => {
+                                    if cmd.left == 0 && cmd.right == 0 {
+                                        state = CarState::Stopped;
+                                    } else {
+                                        state = CarState::Moving;
+                                    }
+                                }
+                                Err(err) => {
+                                    warn!(
+                                        "Motor error setting speeds: {:?}",
+                                        defmt::Debug2Format(&err)
+                                    );
+                                    state = CarState::Stopped;
+                                }
+                            }
+                        }
+                        Ok(CarCommand::Disconnected) => {
+                            if let Err(err) = self.handle_disconnect() {
+                                warn!(
+                                    "Motor error during disconnect: {:?}",
+                                    defmt::Debug2Format(&err)
+                                );
+                            }
+                            state = CarState::Stopped;
+                        }
+                        Err(_) => {
+                            // Watchdog timeout elapsed without receiving a new drive command -> safety halt
+                            self.handle_watchdog_timeout();
+                            state = CarState::Stopped;
+                        }
                     }
                 }
             }
@@ -215,9 +217,8 @@ impl<L: Motor, R: Motor> CarControl<L, R> {
 pub async fn car_control_task(
     mut car: CarControl<MotorControl<'static>, MotorControl<'static>>,
     command_signal: &'static Signal<ThreadModeRawMutex, CarCommand>,
-    indicator_signal: &'static Signal<ThreadModeRawMutex, IndicatorState>,
 ) -> ! {
-    car.run(command_signal, indicator_signal).await
+    car.run(command_signal).await
 }
 
 pub fn split_speed(speed: i32, max_duty: u16) -> (u16, Direction) {
@@ -345,29 +346,23 @@ mod tests {
         );
     }
 
-    use crate::indicator::IndicatorState;
-    use embassy_sync::blocking_mutex::raw::CriticalSectionRawMutex;
-
     #[test]
-    fn test_car_control_failsafe_on_motor_error() {
+    fn test_car_control_motor_error_halts_motors() {
         let left = MockMotor::new(2500);
         let mut right = MockMotor::new(2500);
         right.fail_set_duty = true;
         let mut car = CarControl::new(left, right);
 
-        let indicator_signal: Signal<CriticalSectionRawMutex, IndicatorState> = Signal::new();
-        let mut in_failsafe = false;
-
         let cmd = DriveCommand {
             left: 1000,
             right: 1000,
         };
-        let res = car.handle_command(cmd, &indicator_signal, &mut in_failsafe);
+        let res = car.handle_command(cmd);
 
-        assert!(res.is_err());
-        assert!(in_failsafe);
-        assert!(indicator_signal.signaled());
-        assert_eq!(indicator_signal.try_take(), Some(IndicatorState::Failsafe));
+        assert_eq!(
+            res,
+            Err(CarControlError::RightMotor("mock motor set_duty failed"))
+        );
         assert!(car.left_motor().stopped);
         assert!(car.right_motor().stopped);
     }
@@ -378,19 +373,13 @@ mod tests {
         let right = MockMotor::new(2500);
         let mut car = CarControl::new(left, right);
 
-        let indicator_signal: Signal<CriticalSectionRawMutex, IndicatorState> = Signal::new();
-        let mut in_failsafe = false;
-
         // Start motors
         assert!(car.set_speeds(1000, 1000).is_ok());
         assert!(!car.left_motor().stopped);
 
         // Watchdog timeout occurs
-        car.handle_watchdog_timeout(&indicator_signal, &mut in_failsafe);
+        car.handle_watchdog_timeout();
 
-        assert!(in_failsafe);
-        assert!(indicator_signal.signaled());
-        assert_eq!(indicator_signal.try_take(), Some(IndicatorState::Failsafe));
         assert!(car.left_motor().stopped);
         assert_eq!(car.left_motor().current_duty, 0);
         assert!(car.right_motor().stopped);
@@ -403,37 +392,37 @@ mod tests {
         let right = MockMotor::new(2500);
         let mut car = CarControl::new(left, right);
 
-        let mut in_failsafe = true;
-        let res = car.handle_disconnect(&mut in_failsafe);
+        assert!(car.set_speeds(1000, 1000).is_ok());
+        let res = car.handle_disconnect();
 
         assert!(res.is_ok());
-        assert!(!in_failsafe);
         assert!(car.left_motor().stopped);
         assert!(car.right_motor().stopped);
     }
 
     #[test]
-    fn test_car_control_recovery_from_failsafe() {
+    fn test_car_control_handle_command_drive_and_stop() {
         let left = MockMotor::new(2500);
         let right = MockMotor::new(2500);
         let mut car = CarControl::new(left, right);
-
-        let indicator_signal: Signal<CriticalSectionRawMutex, IndicatorState> = Signal::new();
-        let mut in_failsafe = true;
 
         let cmd = DriveCommand {
             left: 1200,
             right: -1200,
         };
-        let res = car.handle_command(cmd, &indicator_signal, &mut in_failsafe);
+        let res = car.handle_command(cmd);
 
         assert!(res.is_ok());
-        assert!(!in_failsafe);
-        assert!(indicator_signal.signaled());
-        assert_eq!(indicator_signal.try_take(), Some(IndicatorState::Connected));
         assert_eq!(car.left_motor().current_duty, 1200);
         assert_eq!(car.left_motor().current_direction, Direction::Forward);
         assert_eq!(car.right_motor().current_duty, 1200);
         assert_eq!(car.right_motor().current_direction, Direction::Reverse);
+
+        // Zero-speed command halts motors
+        let stop_cmd = DriveCommand { left: 0, right: 0 };
+        let res_stop = car.handle_command(stop_cmd);
+        assert!(res_stop.is_ok());
+        assert!(car.left_motor().stopped);
+        assert!(car.right_motor().stopped);
     }
 }

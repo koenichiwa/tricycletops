@@ -31,7 +31,7 @@ async fn main(spawner: Spawner) {
 
     let car = CarControl::new(board.left_motor, board.right_motor);
     let duty_limits = car.duty_limits();
-    spawner.spawn(car_control_task(car, &CAR_COMMAND_SIGNAL, &INDICATOR_SIGNAL).unwrap());
+    spawner.spawn(car_control_task(car, &CAR_COMMAND_SIGNAL).unwrap());
 
     info!("Running BLE peripheral...");
     ble_peripheral::run(
