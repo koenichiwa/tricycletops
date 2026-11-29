@@ -1,5 +1,7 @@
 #![cfg_attr(not(test), no_std)]
 
+pub mod domain;
+
 pub mod car_control;
 pub mod indicator;
 pub mod motor_control;

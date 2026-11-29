@@ -6,16 +6,11 @@ use embassy_time::{Duration, with_timeout};
 
 #[cfg(all(target_arch = "arm", target_os = "none"))]
 use crate::motor_control::MotorControl;
+pub use crate::domain::protocol::DriveCommand;
 use crate::motor_control::{Direction, Motor};
 
 pub const LEFT_MOTOR_MIN_DUTY: u16 = 200;
 pub const RIGHT_MOTOR_MIN_DUTY: u16 = 200;
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, defmt::Format)]
-pub struct DriveCommand {
-    pub left: i32,
-    pub right: i32,
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, defmt::Format)]
 pub enum CarCommand {
