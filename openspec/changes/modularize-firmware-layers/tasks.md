@@ -9,7 +9,7 @@
 ## 2. BSP Layer Extraction
 
 - [x] 2.1 Create `src/bsp/pins.rs` declaring categorized pin mapping constants (`motor`, `status`, `wireless`).
-- [ ] 2.2 Create `src/bsp/motor_driver.rs` implementing `domain::motor::Motor` for RP2040 PWM and GPIO (`MotorControl`).
+- [x] 2.2 Create `src/bsp/motor_driver.rs` implementing `domain::motor::Motor` for RP2040 PWM and GPIO (`MotorControl`).
 - [ ] 2.3 Create `src/bsp/board.rs` and `src/bsp/mod.rs` encapsulating RP2040 peripheral initialization (`Board`, IRQs, CYW43 SPI, and USB driver) wired with `bsp::pins` constants; verify compilation with `mise run //tricycletops-fw:check`.
 
 ## 3. Services Layer Extraction
