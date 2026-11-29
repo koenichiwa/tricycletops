@@ -1,5 +1,9 @@
 schema: spec-driven
 
+rules:
+  tasks:
+    - If there are changes in behavior, the task should be ordered according to TDD.
+
 operations:
   apply:
     guidance:
