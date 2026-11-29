@@ -92,7 +92,7 @@ services::car ──> domain::car ──> domain::protocol
 
 ### 6. Canonical Shared Mock Motor
 
-**Decision:** Define `MockMotor` once in `src/domain/motor.rs` gated under `#[cfg(any(test, feature = "mock"))]` and import it in `domain::car` tests.
+**Decision:** Define `MockMotor` once in `src/domain/motor.rs` gated under `#[cfg(test)]` and import it in `domain::car` tests.
 
 **Rationale:** Prevents mock duplication and provides a standardized mock actuator for any current and future domain unit tests.
 

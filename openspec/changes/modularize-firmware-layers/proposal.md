@@ -30,7 +30,7 @@ Restructuring the firmware into a clean, three-tier modular architecture (`domai
       - `defmt_sink.rs`: `#[defmt::global_logger]` implementation, critical section synchronization (`critical_section::acquire/release`), reentrancy protection, and `AtomicWaker` signaling.
       - `mod.rs`: Embassy CDC-ACM endpoint initialization (`init_usb`), drain worker (`cdc_task`), and the async task runner (`logger_task`).
 - **Break Circular Dependency**: Move `DriveCommand` and `DutyLimits` to `domain::protocol`. `domain::car` imports `DriveCommand` from `protocol`, establishing a clean unidirectional dependency.
-- **Canonical Mock Fixture**: Expose `MockMotor` in `domain::motor` under `#[cfg(any(test, feature = "mock"))]` so unit tests across domain modules share a single canonical mock rather than re-implementing local mocks.
+- **Canonical Mock Fixture**: Expose `MockMotor` in `domain::motor` under `#[cfg(test)]` so unit tests across domain modules share a single canonical mock rather than re-implementing local mocks.
 - **Top-Level Target Gating**: Move target architecture gating (`#[cfg(all(target_arch = "arm", target_os = "none"))]`) to top-level module declarations in `lib.rs` for `bsp` and `services`. `domain` remains 100% pure Rust without per-function or per-struct `#[cfg]` tags.
 - **Semantic Pinout Mapping**: Replace inline raw pin literals in `board.rs` with named constants in `bsp::pins`.
 
