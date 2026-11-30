@@ -101,11 +101,7 @@ pub async fn cdc_task<D: Driver<'static>>(
 #[cfg(all(target_arch = "arm", target_os = "none"))]
 pub fn init_usb<D: Driver<'static>>(
     driver: D,
-) -> (
-    UsbDevice<'static, D>,
-    Sender<'static, D>,
-    LogConsumer,
-) {
+) -> (UsbDevice<'static, D>, Sender<'static, D>, LogConsumer) {
     let mut config = Config::new(0xc0de, 0xcafe);
     config.manufacturer = Some("Tricycletops");
     config.product = Some("Tricycletops Defmt Logger");

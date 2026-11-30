@@ -29,5 +29,5 @@
 
 ## 6. Verification & Linting
 
-- [ ] 6.1 Run all host tests (`mise run test-host`), target clippy (`mise run //tricycletops-fw:clippy`), and formatting checks (`mise run //tricycletops-fw:fmt-check`).
-- [ ] 6.2 Run full workspace validation (`mise run check`) to verify zero regressions across firmware and app.
+- [x] 6.1 Run all host tests (`mise run test-host`), target clippy (`mise run //tricycletops-fw:clippy`), and formatting checks (`mise run //tricycletops-fw:fmt-check`).
+- [x] 6.2 Run full workspace validation (`mise run check`) to verify zero regressions across firmware and app.
