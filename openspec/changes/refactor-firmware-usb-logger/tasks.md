@@ -6,9 +6,9 @@
 
 ## 2. Domain Indicator State Migration (TDD)
 
-- [ ] 2.1 Write unit tests for `IndicatorState` and `BlinkPattern` in `src/domain/indicator.rs` and verify test failure on missing module (`mise run test-host`).
-- [ ] 2.2 Implement `IndicatorState` and `BlinkPattern` in `src/domain/indicator.rs`, export via `src/domain.rs`, and update `src/services/indicator.rs` to consume from `domain::indicator`.
-- [ ] 2.3 Verify domain indicator tests pass on host via `mise run test-host`.
+- [x] 2.1 Write unit tests for `IndicatorState` and `BlinkPattern` in `src/domain/indicator.rs` and verify test failure on missing module (`mise run test-host`).
+- [x] 2.2 Implement `IndicatorState` and `BlinkPattern` in `src/domain/indicator.rs`, export via `src/domain.rs`, and update `src/services/indicator.rs` to consume from `domain::indicator`.
+- [x] 2.3 Verify domain indicator tests pass on host via `mise run test-host`.
 
 ## 3. Infrastructure USB Buffer Framing (TDD)
 
