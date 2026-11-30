@@ -24,6 +24,9 @@ test = false
 bbqueue = "0.7.0"
 defmt = "1.2.0"
 
+[target.'cfg(not(all(target_arch = "arm", target_os = "none")))'.dependencies]
+critical-section = { version = "1.2", features = ["std"] }
+
 [target.'cfg(all(target_arch = "arm", target_os = "none"))'.dependencies]
 critical-section = "1.2"
 embassy-sync = { version = "0.8.0" }

@@ -12,9 +12,9 @@
 
 ## 3. Infrastructure USB Buffer Framing (TDD)
 
-- [ ] 3.1 Create `src/infra/` module and write host unit test suite in `src/infra/usb_buffer.rs` asserting atomic frame commits, clean drops on scratch buffer overflow (>512 B), clean drops on queue saturation, and CDC packet chunking with ZLP signaling, confirming test failures on unimplemented features (`mise run test-host`).
-- [ ] 3.2 Implement scratch buffer staging, atomic `bbqueue` commit, and chunk reader abstractions in `src/infra/usb_buffer.rs`, export via `src/infra.rs`, and verify with `mise run test-host`.
-- [ ] 3.3 Update `src/lib.rs` to expose `domain` and `infra` unconditionally for host testing, and strictly gate `services` to `#[cfg(all(target_arch = "arm", target_os = "none"))]`.
+- [x] 3.1 Create `src/infra/` module and write host unit test suite in `src/infra/usb_buffer.rs` asserting atomic frame commits, clean drops on scratch buffer overflow (>512 B), clean drops on queue saturation, and CDC packet chunking with ZLP signaling, confirming test failures on unimplemented features (`mise run test-host`).
+- [x] 3.2 Implement scratch buffer staging, atomic `bbqueue` commit, and chunk reader abstractions in `src/infra/usb_buffer.rs`, export via `src/infra.rs`, and verify with `mise run test-host`.
+- [x] 3.3 Update `src/lib.rs` to expose `domain` and `infra` unconditionally for host testing, and strictly gate `services` to `#[cfg(all(target_arch = "arm", target_os = "none"))]`.
 
 ## 4. Concurrency Safety & Defmt Global Logger
 
