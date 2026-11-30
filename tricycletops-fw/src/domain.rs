@@ -17,5 +17,8 @@
 //!   without `#[cfg]` target gating.
 
 pub mod car;
+pub mod indicator;
 pub mod motor;
 pub mod protocol;
+
+pub use indicator::{BlinkPattern, IndicatorState};

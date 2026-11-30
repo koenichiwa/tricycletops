@@ -9,32 +9,7 @@ use embassy_sync::signal::Signal;
 #[cfg(all(target_arch = "arm", target_os = "none"))]
 use embassy_time::{Duration, Timer};
 
-#[derive(Copy, Clone, Debug, PartialEq, Eq, defmt::Format)]
-pub enum IndicatorState {
-    Advertising,
-    Connected,
-}
-
-#[derive(Copy, Clone, Debug, PartialEq, Eq)]
-pub struct BlinkPattern {
-    pub on_ms: u32,
-    pub off_ms: u32,
-}
-
-impl IndicatorState {
-    pub const fn pattern(&self) -> BlinkPattern {
-        match self {
-            Self::Advertising => BlinkPattern {
-                on_ms: 500,
-                off_ms: 500,
-            },
-            Self::Connected => BlinkPattern {
-                on_ms: 1000,
-                off_ms: 0,
-            },
-        }
-    }
-}
+pub use crate::domain::indicator::{BlinkPattern, IndicatorState};
 
 #[cfg(all(target_arch = "arm", target_os = "none"))]
 async fn step_phase<M: embassy_sync::blocking_mutex::raw::RawMutex>(
@@ -97,28 +72,5 @@ pub async fn indicator_task(
         {
             current_state = new_state;
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_indicator_state_patterns() {
-        assert_eq!(
-            IndicatorState::Advertising.pattern(),
-            BlinkPattern {
-                on_ms: 500,
-                off_ms: 500
-            }
-        );
-        assert_eq!(
-            IndicatorState::Connected.pattern(),
-            BlinkPattern {
-                on_ms: 1000,
-                off_ms: 0
-            }
-        );
     }
 }

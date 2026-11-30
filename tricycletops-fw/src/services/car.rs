@@ -3,12 +3,12 @@ use embassy_sync::blocking_mutex::raw::ThreadModeRawMutex;
 use embassy_sync::signal::Signal;
 use embassy_time::{Duration, with_timeout};
 
-use crate::bsp::MotorControl;
+use crate::bsp::MotorDriver;
 use crate::domain::car::CarControl;
 use crate::domain::protocol::DriveCommand;
 
 pub async fn run_car(
-    mut car: CarControl<MotorControl<'static>, MotorControl<'static>>,
+    mut car: CarControl<MotorDriver<'static>>,
     drive_command_signal: &'static Signal<ThreadModeRawMutex, DriveCommand>,
 ) -> ! {
     const WATCHDOG_TIMEOUT: Duration = Duration::from_millis(500);
@@ -43,7 +43,7 @@ pub async fn run_car(
 
 #[embassy_executor::task]
 pub async fn car_control_task(
-    car: CarControl<MotorControl<'static>, MotorControl<'static>>,
+    car: CarControl<MotorDriver<'static>>,
     drive_command_signal: &'static Signal<ThreadModeRawMutex, DriveCommand>,
 ) -> ! {
     run_car(car, drive_command_signal).await

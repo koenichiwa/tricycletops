@@ -1,147 +1,142 @@
 //! Defmt global logger implementation, critical sections, and waker synchronization.
 
-use core::cell::UnsafeCell;
-use core::sync::atomic::{AtomicBool, Ordering};
+use core::cell::RefCell;
+use critical_section::Mutex;
 use embassy_sync::waitqueue::AtomicWaker;
+use portable_atomic::{AtomicBool, AtomicU32, Ordering};
 
-use super::buffer::Controller;
+use crate::infra::usb_buffer::{LogConsumer, LogProducer, LogQueue, ScratchBuffer};
 
 pub static WAKER: AtomicWaker = AtomicWaker::new();
+static DROPPED_FRAMES: AtomicU32 = AtomicU32::new(0);
+static QUEUE: LogQueue = LogQueue::new();
+static CONSUMER_TAKEN: AtomicBool = AtomicBool::new(false);
 
-pub struct UsbLogger {
-    pub taken: AtomicBool,
-    pub restore: UnsafeCell<critical_section::RestoreState>,
-    pub encoder: UnsafeCell<defmt::Encoder>,
-    pub controller: UnsafeCell<Controller>,
+struct LoggerInner {
+    encoder: defmt::Encoder,
+    scratch: ScratchBuffer,
+    producer: LogProducer,
 }
 
-// SAFETY: Access to the internal `UnsafeCell` fields (`restore`, `encoder`, `controller`) is
-// strictly synchronized via critical sections (disabling interrupts) and guarded by the `taken`
-// atomic flag to prevent concurrent or reentrant access across execution contexts.
-unsafe impl Sync for UsbLogger {}
+static LOGGER_STATE: Mutex<RefCell<Option<LoggerInner>>> = Mutex::new(RefCell::new(None));
+static RESTORE_STATE: Mutex<RefCell<Option<critical_section::RestoreState>>> =
+    Mutex::new(RefCell::new(None));
 
-pub static LOGGER: UsbLogger = UsbLogger::new();
+/// Returns the total count of dropped frames accumulated since system boot.
+pub fn dropped_frames() -> u32 {
+    DROPPED_FRAMES.load(Ordering::Relaxed)
+}
 
-impl UsbLogger {
-    pub const fn new() -> Self {
-        Self {
-            taken: AtomicBool::new(false),
-            restore: UnsafeCell::new(critical_section::RestoreState::invalid()),
-            encoder: UnsafeCell::new(defmt::Encoder::new()),
-            controller: UnsafeCell::new(Controller::new()),
-        }
+/// Claims the single-consumer handle for draining the USB log queue.
+/// Returns `Some(LogConsumer)` on the first invocation, or `None` if already taken.
+pub fn take_consumer() -> Option<LogConsumer> {
+    if CONSUMER_TAKEN.swap(true, Ordering::Relaxed) {
+        None
+    } else {
+        Some(QUEUE.stream_consumer())
     }
+}
 
-    fn acquire(&self) {
-        // SAFETY: `critical_section::acquire()` disables interrupts to enter a critical section,
-        // returning the previous interrupt state to be restored on release.
-        let restore = unsafe { critical_section::acquire() };
+fn acquire() {
+    let restore = unsafe { critical_section::acquire() };
 
-        if self.taken.load(Ordering::Relaxed) {
+    critical_section::with(|cs| {
+        let mut restore_slot = RESTORE_STATE.borrow_ref_mut(cs);
+        if restore_slot.is_some() {
             panic!("defmt logger taken reentrantly");
         }
+        *restore_slot = Some(restore);
 
-        self.taken.store(true, Ordering::Relaxed);
-
-        // SAFETY: We have entered a critical section and verified `self.taken` was false.
-        // Exclusive access to `restore`, `encoder`, and `controller` is guaranteed until `release`.
-        unsafe {
-            self.restore.get().write(restore);
-            let encoder = &mut *self.encoder.get();
-            let controller = &mut *self.controller.get();
-            encoder.start_frame(|bytes| {
-                if controller.write(bytes) {
-                    WAKER.wake();
-                }
-            });
-        }
-    }
-
-    // SAFETY: The caller must ensure that `acquire()` has been called before `write()`,
-    // establishing a critical section and exclusive mutable access to the encoder and controller.
-    unsafe fn write(&self, bytes: &[u8]) {
-        // SAFETY: Exclusive access is guaranteed by the critical section established by `acquire()`.
-        let encoder = unsafe { &mut *self.encoder.get() };
-        let controller = unsafe { &mut *self.controller.get() };
-        encoder.write(bytes, |b| {
-            if controller.write(b) {
-                WAKER.wake();
-            }
+        let mut logger_slot = LOGGER_STATE.borrow_ref_mut(cs);
+        let inner = logger_slot.get_or_insert_with(|| LoggerInner {
+            encoder: defmt::Encoder::new(),
+            scratch: ScratchBuffer::new(),
+            producer: QUEUE.stream_producer(),
         });
-    }
 
-    // SAFETY: The caller must ensure that `acquire()` was called prior to `release()` and that the
-    // critical section is still active.
-    unsafe fn release(&self) {
-        if !self.taken.load(Ordering::Relaxed) {
-            panic!("defmt release outside of critical section");
-        }
+        let LoggerInner {
+            encoder,
+            scratch,
+            producer: _,
+        } = inner;
 
-        // SAFETY: We hold exclusive access via the critical section and `self.taken`. We finalize the
-        // frame, read back the restore state, reset `self.taken`, and release the critical section.
-        unsafe {
-            let encoder = &mut *self.encoder.get();
-            let controller = &mut *self.controller.get();
-            encoder.end_frame(|bytes| {
-                if controller.write(bytes) {
-                    WAKER.wake();
-                }
-            });
-
-            if controller.on_frame_end() {
-                WAKER.wake();
-            }
-
-            let restore = self.restore.get().read();
-            self.taken.store(false, Ordering::Relaxed);
-            critical_section::release(restore);
-        }
-    }
-
-    // SAFETY: The caller must ensure that calling `flush()` does not violate aliasing rules
-    // or is done within a synchronized context.
-    unsafe fn flush(&self) {
-        // SAFETY: Mutable access to controller to trigger frame flushing on demand.
-        unsafe {
-            let controller = &mut *self.controller.get();
-            if controller.on_frame_end() {
-                WAKER.wake();
-            }
-        }
-    }
+        encoder.start_frame(|bytes| {
+            scratch.write(bytes);
+        });
+    });
 }
 
-impl Default for UsbLogger {
-    fn default() -> Self {
-        Self::new()
-    }
+unsafe fn write(bytes: &[u8]) {
+    critical_section::with(|cs| {
+        let mut logger_slot = LOGGER_STATE.borrow_ref_mut(cs);
+        if let Some(LoggerInner {
+            encoder,
+            scratch,
+            producer: _,
+        }) = logger_slot.as_mut()
+        {
+            encoder.write(bytes, |b| {
+                scratch.write(b);
+            });
+        }
+    });
+}
+
+unsafe fn release() {
+    let restore = critical_section::with(|cs| {
+        let mut logger_slot = LOGGER_STATE.borrow_ref_mut(cs);
+        if let Some(LoggerInner {
+            encoder,
+            scratch,
+            producer,
+        }) = logger_slot.as_mut()
+        {
+            encoder.end_frame(|bytes| {
+                scratch.write(bytes);
+            });
+
+            match scratch.commit_to(producer) {
+                Ok(n) if n > 0 => {
+                    WAKER.wake();
+                }
+                Ok(_) => {}
+                Err(_) => {
+                    DROPPED_FRAMES.fetch_add(1, Ordering::Relaxed);
+                }
+            }
+        }
+
+        let mut restore_slot = RESTORE_STATE.borrow_ref_mut(cs);
+        restore_slot
+            .take()
+            .expect("defmt release outside of critical section")
+    });
+
+    unsafe { critical_section::release(restore) };
+}
+
+unsafe fn flush() {
+    WAKER.wake();
 }
 
 #[defmt::global_logger]
 struct UsbDefmtLogger;
 
-// SAFETY: `UsbDefmtLogger` satisfies defmt's global logger contract by routing calls to `LOGGER`,
-// which manages reentrancy checks and critical section synchronization.
+// SAFETY: `UsbDefmtLogger` routes defmt callbacks to safe critical section routines.
 unsafe impl defmt::Logger for UsbDefmtLogger {
     fn acquire() {
-        LOGGER.acquire();
+        acquire();
     }
 
-    // SAFETY: Delegates to `LOGGER.flush()` satisfying `defmt::Logger::flush` contract.
     unsafe fn flush() {
-        // SAFETY: Permitted by `defmt::Logger::flush` contract.
-        unsafe { LOGGER.flush() };
+        unsafe { flush() };
     }
 
-    // SAFETY: Delegates to `LOGGER.release()`, restoring the critical section entered in `acquire()`.
     unsafe fn release() {
-        // SAFETY: Permitted by `defmt::Logger::release` contract following `acquire()`.
-        unsafe { LOGGER.release() };
+        unsafe { release() };
     }
 
-    // SAFETY: Delegates to `LOGGER.write()`, valid between `acquire()` and `release()` in a critical section.
     unsafe fn write(bytes: &[u8]) {
-        // SAFETY: Permitted by `defmt::Logger::write` contract between `acquire()` and `release()`.
-        unsafe { LOGGER.write(bytes) };
+        unsafe { write(bytes) };
     }
 }
