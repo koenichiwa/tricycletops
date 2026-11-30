@@ -21,6 +21,7 @@ path = "src/main.rs"
 test = false
 
 [dependencies]
+bbqueue = "0.7.0"
 defmt = "1.2.0"
 
 [target.'cfg(all(target_arch = "arm", target_os = "none"))'.dependencies]
