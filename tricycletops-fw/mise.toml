@@ -5,6 +5,16 @@ rust = "nightly"
 [tasks.flash]
 run = "cargo run --release"
 
+[tasks.log]
+run = "defmt-print -e target/thumbv6m-none-eabi/release/tricycletops-fw serial --path /dev/ttyACM0 --dtr"
+
+[tasks.flash-log]
+run = [
+  { task = "flash"},
+  "sleep 3",
+  { task = "log"},
+]
+
 [tasks.build]
 run = "cargo build --target thumbv6m-none-eabi"
 

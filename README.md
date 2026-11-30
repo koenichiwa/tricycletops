@@ -176,7 +176,9 @@ The firmware outputs real-time `defmt` diagnostic logs over USB CDC-ACM serial (
 *   **Streaming Live Logs over USB Serial**:
     Connect the Pico W to your development machine with a USB cable and decode live logs using `defmt-print`:
     ```bash
-    defmt-print -e target/thumbv6m-none-eabi/release/tricycletops-fw serial --path /dev/ttyACM0 --dtr
+    mise run //tricycletops-fw:log
+    # OR combined with a new flash
+    mise run //tricycletops-fw:flash-log
     ```
     *(Note: For debug profile builds, replace `release` with `debug`. On macOS, replace `/dev/ttyACM0` with `/dev/tty.usbmodem*`.)*
 *   **SWD Debugger (Optional)**: If using `probe-rs`, logs will stream directly to your terminal.
