@@ -9,7 +9,7 @@ use embassy_rp::{
     bind_interrupts, dma::Channel as DmaChannel, dma::InterruptHandler as DmaInterruptHandler,
 };
 
-use crate::bsp::motor_driver::MotorControl;
+use crate::bsp::motor_driver::MotorDriver;
 use crate::bsp::pins::BoardPeripherals;
 
 bind_interrupts!(struct Irqs {
@@ -23,8 +23,8 @@ pub type Cyw43Runner = cyw43::Runner<'static, cyw43::SpiBus<Output<'static>, Cyw
 pub type UsbDriver = embassy_rp::usb::Driver<'static, USB>;
 
 pub struct Board {
-    pub left_motor: MotorControl<'static>,
-    pub right_motor: MotorControl<'static>,
+    pub left_motor: MotorDriver<'static>,
+    pub right_motor: MotorDriver<'static>,
     pub led_pin: Output<'static>,
     pub cyw43_pwr: Output<'static>,
     pub cyw43_spi: Cyw43Spi,
@@ -49,10 +49,10 @@ impl Board {
             unreachable!("Both pins A and B were provided to new_output_ab");
         };
         let left_dir = Output::new(bp.motor.left_direction, Level::Low);
-        let left_motor = MotorControl::new(left_speed, left_dir);
+        let left_motor = MotorDriver::new(left_speed, left_dir);
 
         let right_dir = Output::new(bp.motor.right_direction, Level::Low);
-        let right_motor = MotorControl::new(right_speed, right_dir);
+        let right_motor = MotorDriver::new(right_speed, right_dir);
 
         let cyw43_pwr = Output::new(bp.wireless.pwr, Level::Low);
         let cs = Output::new(bp.wireless.cs, Level::High);

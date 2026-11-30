@@ -5,13 +5,13 @@ use embassy_rp::{
 
 use crate::domain::motor::{Direction, Motor};
 
-pub struct MotorControl<'a> {
+pub struct MotorDriver<'a> {
     speed_pin: PwmOutput<'a>,
     direction_pin: Output<'a>,
     stopped: bool,
 }
 
-impl<'a> MotorControl<'a> {
+impl<'a> MotorDriver<'a> {
     pub const fn new(speed_pin: PwmOutput<'a>, direction_pin: Output<'a>) -> Self {
         Self {
             speed_pin,
@@ -21,7 +21,7 @@ impl<'a> MotorControl<'a> {
     }
 }
 
-impl<'a> Motor for MotorControl<'a> {
+impl<'a> Motor for MotorDriver<'a> {
     type Error = PwmError;
 
     fn max_duty(&self) -> u16 {
