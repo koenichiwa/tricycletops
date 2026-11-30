@@ -1,11 +1,15 @@
 //! USB CDC-ACM transport for defmt logging.
 
-pub mod buffer;
-
 #[cfg(all(target_arch = "arm", target_os = "none"))]
 pub mod defmt_sink;
 
-pub use buffer::{BUFFER_SIZE, Chunk, Controller, LogBuffer, MAX_PACKET_SIZE};
+pub use crate::infra::usb_buffer::{
+    ChunkReader, LogConsumer, LogProducer, LogQueue, MAX_PACKET_SIZE, PacketAction, QUEUE_SIZE,
+    SCRATCH_SIZE,
+};
+
+#[cfg(all(target_arch = "arm", target_os = "none"))]
+pub use self::defmt_sink::{dropped_frames, take_consumer};
 
 #[cfg(all(target_arch = "arm", target_os = "none"))]
 use {
@@ -18,76 +22,75 @@ use {
 };
 
 #[cfg(all(target_arch = "arm", target_os = "none"))]
-use self::defmt_sink::{LOGGER, WAKER};
+use self::defmt_sink::WAKER;
 
 /// Drains buffered defmt frames to the USB host over CDC-ACM.
 #[cfg(all(target_arch = "arm", target_os = "none"))]
-pub async fn cdc_task<D: Driver<'static>>(mut sender: Sender<'static, D>) -> ! {
+pub async fn cdc_task<D: Driver<'static>>(
+    mut sender: Sender<'static, D>,
+    consumer: LogConsumer,
+) -> ! {
     let packet_size = (sender.max_packet_size() as usize).min(MAX_PACKET_SIZE);
+    let mut reader = ChunkReader::new();
 
     loop {
         // Wait until USB connection is established/enabled by the host
         sender.wait_connection().await;
+        reader.reset();
 
-        let mut read_cursor = 0;
         loop {
-            // Wait until a buffer has pending data to flush
+            // Wait until the consumer has data or a ZLP is pending
             poll_fn(|cx| {
-                critical_section::with(|_cs| {
-                    WAKER.register(cx.waker());
-                    // SAFETY: Accessing controller inside `critical_section::with` guarantees
-                    // mutual exclusion against `UsbLogger`'s acquire/write/release.
-                    let controller = unsafe { &*LOGGER.controller.get() };
-                    if controller.is_flush_pending() {
-                        Poll::Ready(())
-                    } else {
-                        Poll::Pending
-                    }
-                })
+                WAKER.register(cx.waker());
+                if reader.needs_zlp() {
+                    return Poll::Ready(());
+                }
+                match consumer.read() {
+                    Ok(grant) if !grant.is_empty() => Poll::Ready(()),
+                    _ => Poll::Pending,
+                }
             })
             .await;
 
-            // Drain the pending buffer in chunks matching endpoint max packet size
-            let mut was_max_packet = false;
             let mut disconnected = false;
 
+            // Drain available packets
             loop {
-                let chunk = critical_section::with(|_cs| {
-                    // SAFETY: Mutable access to controller inside `critical_section::with` guarantees
-                    // mutual exclusion against logger interrupt/thread contexts.
-                    let controller = unsafe { &mut *LOGGER.controller.get() };
-                    controller.get_chunk(&mut read_cursor, packet_size)
-                });
-
-                if chunk.len > 0 {
-                    was_max_packet = chunk.len == packet_size;
-                    if let Err(EndpointError::Disabled) =
-                        sender.write_packet(&chunk.data[..chunk.len]).await
-                    {
-                        disconnected = true;
-                        break;
+                match consumer.read() {
+                    Ok(grant) => {
+                        let (action, consumed) = reader.next_chunk(&grant, packet_size);
+                        let write_res = match action {
+                            PacketAction::Data(data) => sender.write_packet(data).await,
+                            PacketAction::ZeroLengthPacket => sender.write_packet(&[]).await,
+                            PacketAction::Empty => Ok(()),
+                        };
+                        grant.release(consumed);
+                        if let Err(EndpointError::Disabled) = write_res {
+                            disconnected = true;
+                            break;
+                        }
                     }
-                }
-
-                if chunk.done {
-                    if was_max_packet
-                        && let Err(EndpointError::Disabled) = sender.write_packet(&[]).await
-                    {
-                        disconnected = true;
-                        break;
-                    }
-                    read_cursor = 0;
-                    break;
+                    Err(_) => match reader.on_empty() {
+                        PacketAction::ZeroLengthPacket => {
+                            if let Err(EndpointError::Disabled) = sender.write_packet(&[]).await {
+                                disconnected = true;
+                                break;
+                            }
+                        }
+                        _ => {
+                            break;
+                        }
+                    },
                 }
             }
 
             if disconnected {
-                critical_section::with(|_cs| {
-                    // SAFETY: Mutable access inside `critical_section::with` guarantees mutual exclusion
-                    // while clearing pending buffers on USB disconnect.
-                    let controller = unsafe { &mut *LOGGER.controller.get() };
-                    controller.reset_on_disconnect();
-                });
+                // Drop any unread backlog on disconnect
+                while let Ok(grant) = consumer.read() {
+                    let len = grant.len();
+                    grant.release(len);
+                }
+                reader.reset();
                 break;
             }
         }
@@ -96,7 +99,13 @@ pub async fn cdc_task<D: Driver<'static>>(mut sender: Sender<'static, D>) -> ! {
 
 /// Initializes the USB device and CDC-ACM class for logging.
 #[cfg(all(target_arch = "arm", target_os = "none"))]
-pub fn init_usb<D: Driver<'static>>(driver: D) -> (UsbDevice<'static, D>, Sender<'static, D>) {
+pub fn init_usb<D: Driver<'static>>(
+    driver: D,
+) -> (
+    UsbDevice<'static, D>,
+    Sender<'static, D>,
+    LogConsumer,
+) {
     let mut config = Config::new(0xc0de, 0xcafe);
     config.manufacturer = Some("Tricycletops");
     config.product = Some("Tricycletops Defmt Logger");
@@ -124,15 +133,16 @@ pub fn init_usb<D: Driver<'static>>(driver: D) -> (UsbDevice<'static, D>, Sender
     let (sender, _) = class.split();
 
     let usb = builder.build();
-    (usb, sender)
+    let consumer = take_consumer().expect("LogConsumer already taken");
+    (usb, sender, consumer)
 }
 
 /// All-in-one runner that joins USB device task and CDC-ACM logger drain task.
 #[cfg(all(target_arch = "arm", target_os = "none"))]
 pub async fn run<D: Driver<'static>>(driver: D) -> ! {
-    let (mut usb, sender) = init_usb(driver);
+    let (mut usb, sender, consumer) = init_usb(driver);
     let usb_fut = usb.run();
-    let cdc_fut = cdc_task(sender);
+    let cdc_fut = cdc_task(sender, consumer);
     match embassy_futures::join::join(usb_fut, cdc_fut).await {}
 }
 

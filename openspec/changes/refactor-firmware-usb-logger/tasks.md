@@ -18,14 +18,14 @@
 
 ## 4. Concurrency Safety & Defmt Global Logger
 
-- [ ] 4.1 Refactor `src/services/usb_logger/defmt_sink.rs` to eliminate public `UnsafeCell` instances and raw pointer dereferences, encapsulating state within `critical_section::Mutex<RefCell<Option<LoggerInner>>>` with lazy initialization.
-- [ ] 4.2 Add `DROPPED_FRAMES` atomic counter in `src/services/usb_logger/defmt_sink.rs` and expose `usb_logger::dropped_frames() -> u32` telemetry function.
-- [ ] 4.3 Remove obsolete `src/services/usb_logger/buffer.rs` and verify compilation of defmt global logger on ARM target via `mise run //tricycletops-fw:check`.
+- [x] 4.1 Refactor `src/services/usb_logger/defmt_sink.rs` to eliminate public `UnsafeCell` instances and raw pointer dereferences, encapsulating state within `critical_section::Mutex<RefCell<Option<LoggerInner>>>` with lazy initialization.
+- [x] 4.2 Add `DROPPED_FRAMES` atomic counter in `src/services/usb_logger/defmt_sink.rs` and expose `usb_logger::dropped_frames() -> u32` telemetry function.
+- [x] 4.3 Remove obsolete `src/services/usb_logger/buffer.rs` and verify compilation of defmt global logger on ARM target via `mise run //tricycletops-fw:check`.
 
 ## 5. CDC-ACM Drain Task & USB Integration
 
-- [ ] 5.1 Refactor `cdc_task` in `src/services/usb_logger.rs` to drain chunks directly from `bbqueue::Consumer` using `AtomicWaker` for sleeping, transmitting 64-byte packets with ZLP boundary signaling and clean disconnect recovery.
-- [ ] 5.2 Update `init_usb` and `run` in `src/services/usb_logger.rs` to wire the `Consumer` into `cdc_task` and verify with `mise run //tricycletops-fw:check`.
+- [x] 5.1 Refactor `cdc_task` in `src/services/usb_logger.rs` to drain chunks directly from `bbqueue::Consumer` using `AtomicWaker` for sleeping, transmitting 64-byte packets with ZLP boundary signaling and clean disconnect recovery.
+- [x] 5.2 Update `init_usb` and `run` in `src/services/usb_logger.rs` to wire the `Consumer` into `cdc_task` and verify with `mise run //tricycletops-fw:check`.
 
 ## 6. Verification & Linting
 
