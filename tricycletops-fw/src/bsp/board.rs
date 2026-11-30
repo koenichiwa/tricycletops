@@ -41,11 +41,11 @@ impl Board {
         let pwm_config = PwmConfig::default();
         let pwm = Pwm::new_output_ab(
             bp.motor.pwm_slice,
-            bp.motor.left_speed,
             bp.motor.right_speed,
+            bp.motor.left_speed,
             pwm_config,
         );
-        let (Some(left_speed), Some(right_speed)) = pwm.split() else {
+        let (Some(right_speed), Some(left_speed)) = pwm.split() else {
             unreachable!("Both pins A and B were provided to new_output_ab");
         };
         let left_dir = Output::new(bp.motor.left_direction, Level::Low);

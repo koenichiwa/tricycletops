@@ -10,14 +10,14 @@ use embassy_rp::{Peri, Peripherals};
 pub struct MotorPins {
     /// PWM slice 0 driving speed outputs on GP0 (Channel A) and GP1 (Channel B).
     pub pwm_slice: Peri<'static, PWM_SLICE0>,
-    /// Left motor speed PWM output pin (GP0, PWM_SLICE0 Channel A).
-    pub left_speed: Peri<'static, PIN_0>,
-    /// Right motor speed PWM output pin (GP1, PWM_SLICE0 Channel B).
-    pub right_speed: Peri<'static, PIN_1>,
-    /// Left motor direction digital GPIO pin (GP2).
-    pub left_direction: Peri<'static, PIN_2>,
-    /// Right motor direction digital GPIO pin (GP3).
-    pub right_direction: Peri<'static, PIN_3>,
+    /// Left motor speed PWM output pin (GP1, PWM_SLICE0 Channel B).
+    pub left_speed: Peri<'static, PIN_1>,
+    /// Right motor speed PWM output pin (GP0, PWM_SLICE0 Channel A).
+    pub right_speed: Peri<'static, PIN_0>,
+    /// Left motor direction digital GPIO pin (GP3).
+    pub left_direction: Peri<'static, PIN_3>,
+    /// Right motor direction digital GPIO pin (GP2).
+    pub right_direction: Peri<'static, PIN_2>,
 }
 
 /// Hardware peripherals allocated to board status indicators.
@@ -62,10 +62,10 @@ impl BoardPeripherals {
         Self {
             motor: MotorPins {
                 pwm_slice: p.PWM_SLICE0,
-                left_speed: p.PIN_0,
-                right_speed: p.PIN_1,
-                left_direction: p.PIN_2,
-                right_direction: p.PIN_3,
+                left_speed: p.PIN_1,
+                right_speed: p.PIN_0,
+                left_direction: p.PIN_3,
+                right_direction: p.PIN_2,
             },
             status: StatusPins { led: p.PIN_15 },
             wireless: WirelessPeripherals {
