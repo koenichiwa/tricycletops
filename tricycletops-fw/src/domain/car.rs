@@ -5,18 +5,18 @@ pub const LEFT_MOTOR_MIN_DUTY: u16 = 200;
 pub const RIGHT_MOTOR_MIN_DUTY: u16 = 200;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CarControlError<L, R> {
-    LeftMotor(L),
-    RightMotor(R),
+pub enum CarControlError<M> {
+    LeftMotor(M),
+    RightMotor(M),
 }
 
-pub struct CarControl<L, R> {
-    left_motor: L,
-    right_motor: R,
+pub struct CarControl<M> {
+    left_motor: M,
+    right_motor: M,
 }
 
-impl<L: Motor, R: Motor> CarControl<L, R> {
-    pub const fn new(left_motor: L, right_motor: R) -> Self {
+impl<M: Motor> CarControl<M> {
+    pub const fn new(left_motor: M, right_motor: M) -> Self {
         Self {
             left_motor,
             right_motor,
@@ -38,7 +38,7 @@ impl<L: Motor, R: Motor> CarControl<L, R> {
         &mut self,
         left_speed: i32,
         right_speed: i32,
-    ) -> Result<(), CarControlError<L::Error, R::Error>> {
+    ) -> Result<(), CarControlError<M::Error>> {
         let (left_duty, left_dir) = split_speed(left_speed, self.left_motor.max_duty());
         let (right_duty, right_dir) = split_speed(right_speed, self.right_motor.max_duty());
 
@@ -52,7 +52,7 @@ impl<L: Motor, R: Motor> CarControl<L, R> {
         Ok(())
     }
 
-    pub fn stop(&mut self) -> Result<(), CarControlError<L::Error, R::Error>> {
+    pub fn stop(&mut self) -> Result<(), CarControlError<M::Error>> {
         let left_res = self.left_motor.stop().map_err(CarControlError::LeftMotor);
         let right_res = self.right_motor.stop().map_err(CarControlError::RightMotor);
         left_res?;
@@ -60,26 +60,23 @@ impl<L: Motor, R: Motor> CarControl<L, R> {
         Ok(())
     }
 
-    pub fn left_motor(&self) -> &L {
+    pub fn left_motor(&self) -> &M {
         &self.left_motor
     }
 
-    pub fn right_motor(&self) -> &R {
+    pub fn right_motor(&self) -> &M {
         &self.right_motor
     }
 
-    pub fn left_motor_mut(&mut self) -> &mut L {
+    pub fn left_motor_mut(&mut self) -> &mut M {
         &mut self.left_motor
     }
 
-    pub fn right_motor_mut(&mut self) -> &mut R {
+    pub fn right_motor_mut(&mut self) -> &mut M {
         &mut self.right_motor
     }
 
-    pub fn handle_command(
-        &mut self,
-        cmd: DriveCommand,
-    ) -> Result<(), CarControlError<L::Error, R::Error>> {
+    pub fn handle_command(&mut self, cmd: DriveCommand) -> Result<(), CarControlError<M::Error>> {
         if cmd.left == 0 && cmd.right == 0 {
             self.stop()
         } else {
